@@ -26,6 +26,12 @@
       "@/*": [
         "./src/*"
       ],
+      "@flinttrade/design-system": [
+        "../../core/design-system/src/index.ts"
+      ],
+      "@flinttrade/design-system/*": [
+        "../../core/design-system/src/*"
+      ],
       "collections/*": [
         "./.source/*"
       ]

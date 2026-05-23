@@ -13,7 +13,7 @@ describe('docs index generation', () => {
     expect(docsIndex.docs.some((doc) => doc.sourcePath === 'docs/README.md')).toBe(true);
     expect(docsIndex.docs.some((doc) => doc.sourcePath.startsWith('docs/setup/'))).toBe(true);
     expect(docsIndex.docs.some((doc) => doc.sourcePath.startsWith('docs/releases/'))).toBe(true);
-    expect(docsIndex.packages.some((pkg) => pkg.sourcePath === 'packages/terminal/README.md')).toBe(true);
+    expect(docsIndex.packages.some((pkg) => pkg.sourcePath === 'packages/apps/terminal/README.md')).toBe(true);
   });
 });
 
@@ -27,10 +27,10 @@ describe('MCP capabilities', () => {
   });
 
   it('recommends terminal checks for terminal source changes', () => {
-    const recommendation = recommendTests(['packages/terminal/src/foo.tsx']);
+    const recommendation = recommendTests(['packages/apps/terminal/src/foo.tsx']);
 
-    expect(recommendation.commands).toContain('cd packages/terminal && npm run typecheck');
-    expect(recommendation.commands).toContain('cd packages/terminal && npm run test');
+    expect(recommendation.commands).toContain('cd packages/apps/terminal && npm run typecheck');
+    expect(recommendation.commands).toContain('cd packages/apps/terminal && npm run test');
   });
 
   it('does not expose trading or broker tools from the docs MCP', () => {

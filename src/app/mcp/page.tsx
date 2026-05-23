@@ -73,7 +73,7 @@ export default function McpPage() {
     "flinttrade-local": {
       "command": "npm",
       "args": ["run", "mcp:stdio"],
-      "cwd": "/path/to/FlintTrade/apps/site"
+      "cwd": "/path/to/FlintTrade/packages/apps/site"
     }
   }
 }`}</pre>

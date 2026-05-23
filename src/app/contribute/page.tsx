@@ -61,8 +61,8 @@ export default function ContributePage() {
             <pre>{`make setup
 make test-fast
 make lint
-cd packages/terminal && npm run typecheck
-cd apps/site && npm run build`}</pre>
+cd packages/apps/terminal && npm run typecheck
+cd packages/apps/site && npm run build`}</pre>
           </div>
         </div>
 

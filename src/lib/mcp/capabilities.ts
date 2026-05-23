@@ -120,8 +120,8 @@ export function explainRepoPath(repoPath: string): string {
     }
   }
 
-  if (cleanPath.startsWith('apps/site')) {
-    return 'apps/site is the public Next.js + Fumadocs website and docs/contribution MCP app. Run its checks with cd apps/site && npm run typecheck && npm run test && npm run build.';
+  if (cleanPath.startsWith('packages/apps/site')) {
+    return 'packages/apps/site is the public Next.js + Fumadocs website and docs/contribution MCP app. Run its checks with cd packages/apps/site && npm run typecheck && npm run test && npm run build.';
   }
 
   if (cleanPath.startsWith('docs/')) {
@@ -145,19 +145,19 @@ export function recommendTests(changedPaths: string[]): TestRecommendation {
   const reasons = new Set<string>();
 
   for (const changedPath of paths) {
-    if (changedPath.startsWith('apps/site/')) {
+    if (changedPath.startsWith('packages/apps/site/')) {
       reasons.add('Public website, generated docs, or docs MCP changed.');
-      commands.add('cd apps/site && npm run typecheck');
-      commands.add('cd apps/site && npm run test');
-      commands.add('cd apps/site && npm run build');
-    } else if (changedPath.startsWith('packages/terminal/')) {
+      commands.add('cd packages/apps/site && npm run typecheck');
+      commands.add('cd packages/apps/site && npm run test');
+      commands.add('cd packages/apps/site && npm run build');
+    } else if (changedPath.startsWith('packages/apps/terminal/')) {
       reasons.add('React terminal code or tests changed.');
-      commands.add('cd packages/terminal && npm run typecheck');
-      commands.add('cd packages/terminal && npm run test');
-      commands.add('cd packages/terminal && npm run build');
-    } else if (changedPath.startsWith('packages/tick-engine/')) {
+      commands.add('cd packages/apps/terminal && npm run typecheck');
+      commands.add('cd packages/apps/terminal && npm run test');
+      commands.add('cd packages/apps/terminal && npm run build');
+    } else if (changedPath.startsWith('packages/core/ticks/')) {
       reasons.add('Rust/PyO3 tick processing changed.');
-      commands.add('cd packages/tick-engine && cargo test');
+      commands.add('cd packages/core/ticks && cargo test');
     } else if (changedPath.startsWith('packages/')) {
       const pkgName = changedPath.split('/')[1];
       reasons.add(`Python package ${pkgName} changed.`);
@@ -165,7 +165,7 @@ export function recommendTests(changedPaths: string[]): TestRecommendation {
       commands.add('make lint');
     } else if (changedPath.startsWith('docs/') || changedPath.endsWith('.md')) {
       reasons.add('Documentation changed and should be reflected in the public site.');
-      commands.add('cd apps/site && npm run build');
+      commands.add('cd packages/apps/site && npm run build');
     } else if (changedPath.startsWith('.github/')) {
       reasons.add('GitHub workflow or repository template changed.');
       commands.add('git diff --check');

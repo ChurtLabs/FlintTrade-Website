@@ -4,6 +4,7 @@ import { createMDX } from 'fumadocs-mdx/next';
 const nextConfig = {
   reactStrictMode: true,
   allowedDevOrigins: ['127.0.0.1'],
+  transpilePackages: ['@flinttrade/design-system'],
   images: {
     remotePatterns: [],
   },

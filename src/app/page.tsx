@@ -202,7 +202,7 @@ export default function HomePage() {
     "flinttrade-local": {
       "command": "npm",
       "args": ["run", "mcp:stdio"],
-      "cwd": "apps/site"
+      "cwd": "packages/apps/site"
     }
   }
 }`}</pre>

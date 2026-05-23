@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 @import 'fumadocs-ui/css/neutral.css';
 @import 'fumadocs-ui/css/preset.css';
+@import '@flinttrade/design-system/tokens.css';
+@source '../../../../core/design-system/src/**/*.{ts,tsx}';
 
 :root {
   --background: #050908;

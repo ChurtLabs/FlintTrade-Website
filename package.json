@@ -1,6 +1,6 @@
 {
   "name": "@flinttrade/site",
-  "version": "0.1.0",
+  "version": "0.6.0-dev",
   "private": true,
   "type": "module",
   "scripts": {
@@ -16,6 +16,7 @@
     "mcp:stdio": "node scripts/generate-content.mjs >/dev/null && tsx src/mcp/stdio.ts"
   },
   "dependencies": {
+    "@flinttrade/design-system": "file:../../core/design-system",
     "@modelcontextprotocol/sdk": "1.26.0",
     "@vercel/speed-insights": "^2.0.0",
     "fumadocs-core": "^16.8.12",

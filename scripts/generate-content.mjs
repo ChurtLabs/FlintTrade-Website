@@ -4,7 +4,7 @@ import path from 'node:path';
 const siteRoot = path.resolve(new URL('.', import.meta.url).pathname, '..');
 const repoRoot = process.env.FLINTTRADE_REPO_ROOT
   ? path.resolve(process.env.FLINTTRADE_REPO_ROOT)
-  : path.resolve(siteRoot, '..', '..');
+  : path.resolve(siteRoot, '..', '..', '..');
 
 const contentRoot = path.join(siteRoot, 'content', 'docs');
 const generatedRoot = path.join(siteRoot, 'src', 'generated');
@@ -14,23 +14,24 @@ const repositoryOwner = 'navaneeshnagarajan';
 const repositoryName = 'FlintTrade';
 const repositoryRef = process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_REF || 'main';
 
-const fallbackPackageNames = [
-  'ai',
-  'automation',
-  'backtest-engine',
-  'chrome-extension',
-  'core',
-  'data',
-  'desktop',
-  'ditto',
-  'engine',
-  'gateway',
-  'historical',
-  'indicators',
-  'integration',
-  'screener',
-  'terminal',
-  'tick-engine',
+const fallbackPackagePaths = [
+  'apps/site',
+  'apps/terminal',
+  'core/core',
+  'core/data',
+  'core/design-system',
+  'core/historical',
+  'core/indicators',
+  'core/ticks',
+  'integrations/gateway',
+  'integrations/webhooks',
+  'services/ai',
+  'services/automation',
+  'services/backtest',
+  'services/ditto',
+  'services/engine',
+  'services/journal',
+  'services/screener',
 ];
 
 const fallbackScreenshotFiles = [
@@ -81,7 +82,7 @@ const manualDocs = [
     area: 'MCP',
     title: 'Docs and Contribution MCP',
     description: 'Read-only MCP surfaces for development, documentation, and contribution workflows.',
-    sourcePath: 'apps/site/src/app/mcp/page.tsx',
+    sourcePath: 'packages/apps/site/src/app/mcp/page.tsx',
     content: `The FlintTrade docs MCP is a read-only development assistant. It exposes repository documentation, package orientation, testing recommendations, and contribution prompts. It does not expose broker credentials, live trading, account state, fund data, order IDs, or order-placement tools.`,
   },
   {
@@ -89,7 +90,7 @@ const manualDocs = [
     area: 'Contributing',
     title: 'Contributing Through the Site',
     description: 'How the public site guides developers from reading docs to opening focused pull requests.',
-    sourcePath: 'apps/site/src/app/contribute/page.tsx',
+    sourcePath: 'packages/apps/site/src/app/contribute/page.tsx',
     content: `The contribution surface points developers to the Developer Guide, package READMEs, CI contract, setup guides, API reference, and MCP prompts for planning safe changes. Documentation remains canonical in the repository root docs folder.`,
   },
 ];
@@ -339,6 +340,37 @@ async function listRepositoryDirectories(relativePath, fallbackNames) {
   }
 }
 
+async function listPackageReadmeDirectories() {
+  const packageRoot = path.join(repoRoot, 'packages');
+  const directories = [];
+
+  async function walk(relativePath, depth) {
+    if (depth > 3) return;
+
+    const absolutePath = path.join(packageRoot, relativePath);
+    const entries = await fs.readdir(absolutePath, { withFileTypes: true });
+    const names = entries.map((entry) => entry.name);
+
+    if (names.includes('README.md') && !relativePath.includes('.pytest_cache')) {
+      directories.push(relativePath);
+    }
+
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      if (entry.name.startsWith('.') || entry.name === 'node_modules' || entry.name === 'dist') continue;
+      await walk(path.posix.join(relativePath, entry.name), depth + 1);
+    }
+  }
+
+  try {
+    await walk('', 0);
+    return directories.filter(Boolean).sort();
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+    return fallbackPackagePaths;
+  }
+}
+
 async function listRepositoryFiles(relativePath, extension, fallbackFiles) {
   try {
     const directory = path.join(repoRoot, relativePath);
@@ -388,7 +420,7 @@ async function readMarkdown(relativePath) {
 }
 
 async function buildPackageEntries() {
-  const names = await listRepositoryDirectories('packages', fallbackPackageNames);
+  const names = await listPackageReadmeDirectories();
 
   const packages = [];
   for (const name of names) {
@@ -420,6 +452,47 @@ async function buildPackageEntries() {
   return packages;
 }
 
+async function writePackageMetaFiles(packages) {
+  const rootPages = [];
+  const groupPages = new Map();
+
+  for (const pkg of packages) {
+    const parts = pkg.name.split('/');
+    if (parts.length === 1) {
+      rootPages.push(parts[0]);
+      continue;
+    }
+
+    const group = parts[0];
+    const page = parts.slice(1).join('/');
+    if (!rootPages.includes(group)) {
+      rootPages.push(group);
+    }
+    if (!groupPages.has(group)) {
+      groupPages.set(group, []);
+    }
+    groupPages.get(group).push(page);
+  }
+
+  await writeFileAtomic(
+    path.join(contentRoot, 'packages', 'meta.json'),
+    JSON.stringify({
+      title: 'Packages',
+      pages: rootPages.sort(),
+    }, null, 2),
+  );
+
+  for (const [group, pages] of groupPages.entries()) {
+    await writeFileAtomic(
+      path.join(contentRoot, 'packages', group, 'meta.json'),
+      JSON.stringify({
+        title: group,
+        pages: pages.sort(),
+      }, null, 2),
+    );
+  }
+}
+
 async function copyPublicAssets() {
   await fs.mkdir(path.join(publicRoot, 'screenshots'), { recursive: true });
   await copyRepositoryFile('docs/assets/logo.svg', path.join(publicRoot, 'logo.svg'));
@@ -437,6 +510,10 @@ async function copyPublicAssets() {
 }
 
 async function main() {
+  await fs.rm(contentRoot, { recursive: true, force: true });
+  await fs.rm(generatedRoot, { recursive: true, force: true });
+  await fs.rm(publicRoot, { recursive: true, force: true });
+
   await fs.mkdir(contentRoot, { recursive: true });
   await fs.mkdir(generatedRoot, { recursive: true });
 
@@ -517,21 +594,15 @@ async function main() {
     }, null, 2),
   );
 
-  await writeFileAtomic(
-    path.join(contentRoot, 'packages', 'meta.json'),
-    JSON.stringify({
-      title: 'Packages',
-      pages: packages.map((pkg) => pkg.name),
-    }, null, 2),
-  );
+  await writePackageMetaFiles(packages);
 
   const commands = [
     { label: 'Install project dependencies', command: 'make setup' },
     { label: 'Start terminal and OpenAlgo', command: 'make dev' },
     { label: 'Run all Python tests', command: 'make test' },
-    { label: 'Run focused terminal build', command: 'cd packages/terminal && npm run build' },
-    { label: 'Run terminal unit tests', command: 'cd packages/terminal && npm run test' },
-    { label: 'Run site checks', command: 'cd apps/site && npm run typecheck && npm run test && npm run build' },
+    { label: 'Run focused terminal build', command: 'cd packages/apps/terminal && npm run build' },
+    { label: 'Run terminal unit tests', command: 'cd packages/apps/terminal && npm run test' },
+    { label: 'Run site checks', command: 'cd packages/apps/site && npm run typecheck && npm run test && npm run build' },
   ];
 
   const docsIndex = {
