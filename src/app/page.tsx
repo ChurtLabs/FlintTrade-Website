@@ -9,6 +9,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { listPackages } from '@/lib/mcp/capabilities';
 import { hostedMcpUrl, resolveSiteOrigin } from '@/lib/site-origin';
+import { APP_VERSION_TAG } from '@/lib/version';
 import { webInstallCommands } from '@/lib/web-install-commands';
 
 const featureCards = [
@@ -107,7 +108,7 @@ export default async function HomePage() {
           </div>
           <p>{BRAND_VALUE_LINE}</p>
           <p className="hero-disclaimer">
-            v0.0.1 is not production ready. It is pre-release software. Trading involves the risk of loss.
+            {APP_VERSION_TAG} is not production ready. It is pre-release software. Trading involves the risk of loss.
           </p>
           <div className="hero-feature-grid">
             {welcomeFeatures.map((item) => (
@@ -235,7 +236,7 @@ export default async function HomePage() {
     "flinttrade-local": {
       "command": "npm",
       "args": ["run", "mcp:stdio"],
-      "cwd": "packages/apps/site"
+      "cwd": "/path/to/FlintTrade-Website"
     }
   }
 }`}</pre>

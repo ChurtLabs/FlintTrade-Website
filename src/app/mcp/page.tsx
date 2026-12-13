@@ -76,7 +76,7 @@ export default async function McpPage() {
     "flinttrade-local": {
       "command": "npm",
       "args": ["run", "mcp:stdio"],
-      "cwd": "/path/to/FlintTrade/packages/apps/site"
+      "cwd": "/path/to/FlintTrade-Website"
     }
   }
 }`}</pre>

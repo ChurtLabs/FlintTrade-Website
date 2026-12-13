@@ -75,8 +75,8 @@ sh scripts/vercel-build.sh
 
 Run one command per line. On Windows, run them from Git Bash or WSL.
 
-Some tests read FlintTrade files (docs, the NOTICE, the terminal's mode copy)
-from `.flinttrade/`, so run the install first.
+Some tests read FlintTrade files (docs, package READMEs, the terminal's mode
+copy) from `.flinttrade/`, so run the install first.
 
 ## Deployment
 
@@ -145,5 +145,7 @@ to FlintTrade, under `docs/`.
 ## Licence
 
 AGPL-3.0-only, the same as FlintTrade. See [LICENSE](LICENSE) for the full text.
+[NOTICE](NOTICE) lists the third-party code the site ships, such as three.js,
+whose licence is bundled under `public/licenses/`.
 Running a modified copy of this site as a network service requires publishing
 the modified source.

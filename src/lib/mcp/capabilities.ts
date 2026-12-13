@@ -37,6 +37,25 @@ export function assertDocsMcpSafety(): void {
   }
 }
 
+/**
+ * The website is its own repository. Its paths are written with this prefix
+ * (for example FlintTrade-Website/src/app/mcp/page.tsx) so they never read as
+ * FlintTrade paths.
+ */
+export const SITE_REPOSITORY = 'FlintTrade-Website';
+export const SITE_REPOSITORY_URL = 'https://github.com/ChurtLabs/FlintTrade-Website';
+
+const SITE_TYPECHECK_COMMAND = 'sh scripts/vercel-pnpm.sh run typecheck';
+const SITE_BUILD_COMMAND = 'sh scripts/vercel-build.sh';
+
+/** The website's own checks, as its CI runs them, from the root of a clone. */
+const SITE_CHECK_COMMANDS = [
+  'sh scripts/vercel-install.sh',
+  SITE_TYPECHECK_COMMAND,
+  'sh scripts/vercel-pnpm.sh run test',
+  SITE_BUILD_COMMAND,
+] as const;
+
 function normalise(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9./_-]+/g, ' ').trim();
 }
@@ -121,19 +140,25 @@ export function listPackages(): PackageEntry[] {
 
 export function explainRepoPath(repoPath: string): string {
   const cleanPath = repoPath.replace(/^\.?\//, '');
-  const pkg = findPackageForPath(cleanPath);
 
-  if (pkg) {
-    return `${cleanPath} belongs to the ${pkg.title} package. ${pkg.description} Source overview: ${pkg.sourcePath}.`;
+  // packages/apps/site is where the website lived inside FlintTrade before it
+  // moved to its own repository; old links and notes still name it, and an
+  // older FlintTrade checkout still carries its README.
+  if (
+    cleanPath === SITE_REPOSITORY ||
+    cleanPath.startsWith(`${SITE_REPOSITORY}/`) ||
+    cleanPath === 'packages/apps/site' ||
+    cleanPath.startsWith('packages/apps/site/')
+  ) {
+    return [
+      `${SITE_REPOSITORY} is the public Next.js + Fumadocs website and docs/contribution MCP app. It lives in its own repository, ${SITE_REPOSITORY_URL}, and builds from a FlintTrade checkout. Run these checks from the root of a ${SITE_REPOSITORY} clone, one command per line:`,
+      ...SITE_CHECK_COMMANDS,
+    ].join('\n');
   }
 
-  if (cleanPath.startsWith('packages/apps/site')) {
-    return [
-      'packages/apps/site is the public Next.js + Fumadocs website and docs/contribution MCP app. Run these checks from the repository root, one command per line:',
-      'pnpm --filter @flinttrade/site typecheck',
-      'pnpm --filter @flinttrade/site test',
-      'pnpm --filter @flinttrade/site build',
-    ].join('\n');
+  const pkg = findPackageForPath(cleanPath);
+  if (pkg) {
+    return `${cleanPath} belongs to the ${pkg.title} package. ${pkg.description} Source overview: ${pkg.sourcePath}.`;
   }
 
   if (cleanPath.startsWith('docs/')) {
@@ -157,11 +182,9 @@ export function recommendTests(changedPaths: string[]): TestRecommendation {
   const reasons = new Set<string>();
 
   for (const changedPath of paths) {
-    if (changedPath.startsWith('packages/apps/site/')) {
-      reasons.add('Public website, generated docs, or docs MCP changed.');
-      commands.add('pnpm --filter @flinttrade/site typecheck');
-      commands.add('pnpm --filter @flinttrade/site test');
-      commands.add('pnpm --filter @flinttrade/site build');
+    if (changedPath.startsWith(`${SITE_REPOSITORY}/`) || changedPath.startsWith('packages/apps/site/')) {
+      reasons.add(`Public website, generated docs, or docs MCP changed; run its checks in a ${SITE_REPOSITORY} clone.`);
+      for (const command of SITE_CHECK_COMMANDS) commands.add(command);
     } else if (changedPath.startsWith('packages/apps/terminal/')) {
       reasons.add('React terminal code or tests changed.');
       commands.add('pnpm --filter @flinttrade/terminal typecheck');
@@ -174,7 +197,8 @@ export function recommendTests(changedPaths: string[]): TestRecommendation {
     } else if (changedPath.startsWith('packages/core/design-system/')) {
       reasons.add('Shared design-system package changed.');
       commands.add('pnpm --filter @flinttrade/terminal typecheck');
-      commands.add('pnpm --filter @flinttrade/site typecheck');
+      reasons.add(`The website reads the design system too; check it from a ${SITE_REPOSITORY} clone with .flinttrade linked to this checkout.`);
+      commands.add(SITE_TYPECHECK_COMMAND);
     } else if (changedPath.startsWith('packages/core/ticks/')) {
       reasons.add('Rust/PyO3 tick processing changed.');
       commands.add('cargo test --manifest-path packages/core/ticks/Cargo.toml');
@@ -185,8 +209,8 @@ export function recommendTests(changedPaths: string[]): TestRecommendation {
       commands.add(`python scripts/ft.py test-fast ${packagePath}/tests/ -v`);
       commands.add('python scripts/ft.py lint');
     } else if (changedPath.startsWith('docs/') || changedPath.endsWith('.md')) {
-      reasons.add('Documentation changed and should be reflected in the public site.');
-      commands.add('pnpm --filter @flinttrade/site build');
+      reasons.add(`Documentation changed and should be reflected in the public site; build it from a ${SITE_REPOSITORY} clone with .flinttrade linked to this checkout.`);
+      commands.add(SITE_BUILD_COMMAND);
     } else if (changedPath.startsWith('.github/')) {
       reasons.add('GitHub workflow or repository template changed.');
       commands.add('git diff --check');
