@@ -110,7 +110,7 @@ async function releaseForDownloadPage(): Promise<DesktopReleaseLookup> {
     const response = await fetch(GITHUB_RELEASES_URL, {
       headers: {
         Accept: 'application/vnd.github+json',
-        'User-Agent': 'flinttrade-site/download-page',
+        'User-Agent': 'flinttrade-website/download-page',
       },
       next: { revalidate: 300 },
     });

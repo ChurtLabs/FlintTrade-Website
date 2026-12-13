@@ -21,7 +21,7 @@ export async function GET(request: Request): Promise<Response> {
     const response = await fetch(GITHUB_RELEASES_URL, {
       headers: {
         Accept: 'application/vnd.github+json',
-        'User-Agent': 'flinttrade-site/desktop-release',
+        'User-Agent': 'flinttrade-website/desktop-release',
       },
       next: { revalidate: DESKTOP_RELEASE_REVALIDATE_SECONDS },
     });
