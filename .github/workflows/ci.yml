@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, ready_for_review, reopened]
+  push:
+    branches: [main]
+  # The site builds against FlintTrade main by default, so a FlintTrade change
+  # can break it without any change here. The daily run catches that before
+  # the next deployment does.
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+    inputs:
+      flinttrade-ref:
+        description: FlintTrade branch, tag or full commit SHA to build against
+        required: false
+        default: main
+
+# Cancel earlier in-flight pull request runs when a new commit lands on the
+# same branch. Pushes to main queue instead, so every commit keeps a result.
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Least privilege: this workflow only reads the repository to build and test
+# the site.
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # Passed through the environment, never interpolated into a script.
+  FLINTTRADE_REF: ${{ inputs.flinttrade-ref || 'main' }}
+
+jobs:
+  site:
+    name: Site (typecheck, test, build)
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      # The same install and build scripts Vercel runs (see vercel.json).
+      - run: sh scripts/vercel-install.sh
+      - run: pnpm run typecheck
+      - run: pnpm run test
+      - run: sh scripts/vercel-build.sh
