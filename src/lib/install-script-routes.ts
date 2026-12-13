@@ -2,9 +2,9 @@
  * Shared handler for the `/web-install.sh`, `/web-install.ps1`, `/install.sh`,
  * `/install.ps1`, `/uninstall.sh`, and `/uninstall.ps1` bootstrap-script routes.
  *
- * The site redirects to the script from the exact commit that produced the
- * deployment. This keeps the one-command bootstrap auditable even if `main`
- * or a release tag changes later.
+ * The site redirects to the script from the exact FlintTrade commit the
+ * deployment was built from. This keeps the one-command bootstrap auditable even
+ * if `main` or a release tag changes later.
  *
  * The web installers are the primary path and need no published release: they
  * provision a pinned, checksum-verified toolchain, build the managed source
@@ -22,6 +22,8 @@
 
 import { REPO_SLUG } from '@flinttrade/design-system/repository';
 
+import flinttradeSource from '@/generated/flinttrade-source.json';
+
 const RAW_REPOSITORY = `https://raw.githubusercontent.com/${REPO_SLUG}`;
 const SOURCE_SHA_PATTERN = /^[0-9a-f]{40}$/;
 
@@ -36,10 +38,18 @@ export const INSTALL_SCRIPT_NAMES = {
 
 export type InstallScriptKind = keyof typeof INSTALL_SCRIPT_NAMES;
 
+/**
+ * The FlintTrade commit the install scripts are served from: an explicit
+ * FLINTTRADE_SITE_SOURCE_SHA first, then the commit of the FlintTrade checkout
+ * the build used. VERCEL_GIT_COMMIT_SHA is not consulted: since the site moved
+ * to its own repository it names a site commit, which does not exist in
+ * FlintTrade.
+ */
 export function siteSourceSha(
   environment: Readonly<Record<string, string | undefined>> = process.env,
+  checkoutSha: string | null = flinttradeSource.sha,
 ): string | null {
-  for (const value of [environment.FLINTTRADE_SITE_SOURCE_SHA, environment.VERCEL_GIT_COMMIT_SHA]) {
+  for (const value of [environment.FLINTTRADE_SITE_SOURCE_SHA, checkoutSha ?? undefined]) {
     const candidate = value?.trim().toLowerCase() ?? '';
     if (SOURCE_SHA_PATTERN.test(candidate)) return candidate;
   }

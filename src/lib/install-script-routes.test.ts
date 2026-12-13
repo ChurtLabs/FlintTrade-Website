@@ -60,11 +60,16 @@ describe('install script routes', () => {
     expect(res.headers.get('location')).toMatch(/flinttrade-uninstall\.ps1$/);
   });
 
-  it('uses an explicit self-hosted SHA before the Vercel deployment SHA', () => {
-    expect(siteSourceSha({
-      FLINTTRADE_SITE_SOURCE_SHA: SOURCE_SHA.toUpperCase(),
-      VERCEL_GIT_COMMIT_SHA: 'f'.repeat(40),
-    })).toBe(SOURCE_SHA);
+  it('uses an explicit self-hosted SHA before the fetched FlintTrade checkout SHA', () => {
+    expect(siteSourceSha({ FLINTTRADE_SITE_SOURCE_SHA: SOURCE_SHA.toUpperCase() }, 'e'.repeat(40))).toBe(SOURCE_SHA);
+    expect(siteSourceSha({}, 'E'.repeat(40))).toBe('e'.repeat(40));
+  });
+
+  it('never serves install scripts from the site repository commit', () => {
+    // VERCEL_GIT_COMMIT_SHA names a commit of the site repository, which does
+    // not exist in FlintTrade.
+    expect(siteSourceSha({ VERCEL_GIT_COMMIT_SHA: 'f'.repeat(40) }, null)).toBeNull();
+    expect(siteSourceSha({ VERCEL_GIT_COMMIT_SHA: 'f'.repeat(40) }, SOURCE_SHA)).toBe(SOURCE_SHA);
   });
 
   it('fails closed when no exact immutable source SHA is available', async () => {

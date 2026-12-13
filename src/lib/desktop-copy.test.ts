@@ -6,6 +6,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import DownloadPage from '../app/download/page';
+
+// Without a source identity the page must withhold one-command installs. The
+// build records the fetched FlintTrade commit in this generated file; clear it
+// here so each test decides the identity through FLINTTRADE_SITE_SOURCE_SHA.
+vi.mock('@/generated/flinttrade-source.json', () => ({ default: { sha: null } }));
 import { DEFAULT_DESKTOP_RELEASE } from './desktop-release';
 import { FIXTURE_GITHUB_RELEASE } from './desktop-release.fixtures';
 
@@ -74,8 +79,9 @@ describe('Electron source-bootstrap website copy', () => {
     expect(installRoutes).toContain('small Electron shell');
     expect(installRoutes).toContain('first run');
     expect(installRoutes).not.toContain('desktop-release manifest');
-    expect(installRoutes).toContain('VERCEL_GIT_COMMIT_SHA');
+    expect(installRoutes).toContain('flinttradeSource.sha');
     expect(installRoutes).toContain('FLINTTRADE_SITE_SOURCE_SHA');
+    expect(installRoutes).not.toContain('environment.VERCEL_GIT_COMMIT_SHA');
     expect(installRoutes).not.toContain('/main/scripts/install');
     expect(download).toContain('siteSourceSha');
     expect(download).not.toContain('FlintTrade/blob/main/scripts/install');
@@ -179,7 +185,6 @@ describe('Electron installer availability copy', () => {
 
   it('withholds one-command execution when the deployment has no immutable source identity', async () => {
     vi.stubEnv('FLINTTRADE_SITE_SOURCE_SHA', '');
-    vi.stubEnv('VERCEL_GIT_COMMIT_SHA', '');
     vi.stubGlobal('fetch', vi.fn(async () => Response.json([FIXTURE_GITHUB_RELEASE])));
     (globalThis as typeof globalThis & { React?: typeof React }).React = React;
 
