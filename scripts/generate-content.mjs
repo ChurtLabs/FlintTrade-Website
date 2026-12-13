@@ -322,7 +322,7 @@ function repositoryApiUrl(relativePath) {
 
 async function fetchRepositoryText(relativePath) {
   const response = await fetch(rawRepositoryUrl(relativePath), {
-    headers: { 'User-Agent': 'flinttrade-site-generator' },
+    headers: { 'User-Agent': 'flinttrade-website-generator' },
   });
 
   if (!response.ok) {
@@ -334,7 +334,7 @@ async function fetchRepositoryText(relativePath) {
 
 async function fetchRepositoryBinary(relativePath) {
   const response = await fetch(rawRepositoryUrl(relativePath), {
-    headers: { 'User-Agent': 'flinttrade-site-generator' },
+    headers: { 'User-Agent': 'flinttrade-website-generator' },
   });
 
   if (!response.ok) {
@@ -346,7 +346,7 @@ async function fetchRepositoryBinary(relativePath) {
 
 async function fetchRepositoryDirectory(relativePath) {
   const response = await fetch(repositoryApiUrl(relativePath), {
-    headers: { 'User-Agent': 'flinttrade-site-generator' },
+    headers: { 'User-Agent': 'flinttrade-website-generator' },
   });
 
   if (!response.ok) {

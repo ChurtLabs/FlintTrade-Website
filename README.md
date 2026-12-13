@@ -1,4 +1,4 @@
-# FlintTrade site
+# FlintTrade-Website
 
 > Next.js + Fumadocs public website, generated documentation, contribution pages, llms files, and read-only docs MCP for [FlintTrade](https://github.com/ChurtLabs/FlintTrade).
 

@@ -104,7 +104,7 @@ describe('rewriteRepositoryLink', () => {
   });
 
   it('falls back to the allowlist when the path is absent from the working tree', () => {
-    const isolatedRoot = mkdtempSync(join(tmpdir(), 'flinttrade-site-links-'));
+    const isolatedRoot = mkdtempSync(join(tmpdir(), 'flinttrade-website-links-'));
     expect(
       rewriteRepositoryLink('../CHANGELOG.md', 'docs/README.md', {
         ...rewriteOptions({ repoRoot: isolatedRoot }),
@@ -116,7 +116,7 @@ describe('rewriteRepositoryLink', () => {
   });
 
   it('infers well-known repo roots when generation has no local checkout', () => {
-    const isolatedRoot = mkdtempSync(join(tmpdir(), 'flinttrade-site-remote-'));
+    const isolatedRoot = mkdtempSync(join(tmpdir(), 'flinttrade-website-remote-'));
     const options = rewriteOptions({ repoRoot: isolatedRoot });
     expect(rewriteRepositoryLink('../scripts/install/', 'docs/DESKTOP.md', options)).toBe(
       `${REPO_URL}/tree/main/scripts/install`,
