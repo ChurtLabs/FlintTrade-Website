@@ -1,10 +1,12 @@
 import { createMDX } from 'fumadocs-mdx/next';
 import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
+import { dirname } from 'node:path';
 
 /** @type {import('next').NextConfig} */
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const repoRoot = resolve(__dirname, '../../..');
+// The repository root is the site itself. The FlintTrade checkout under
+// .flinttrade/ (design-system source) sits inside it, so Turbopack's root
+// covers every file the build reads.
+const repoRoot = dirname(fileURLToPath(import.meta.url));
 
 const nextConfig = {
   reactStrictMode: true,

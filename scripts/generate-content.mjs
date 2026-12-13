@@ -1,20 +1,18 @@
 import { readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { descriptionFromMarkdown, shouldHidePageDescription } from './docs-description.mjs';
-import repositoryIdentity from '../../../core/design-system/src/repository.json' with { type: 'json' };
+import { flinttradeCommit, flinttradeLinkRef, flinttradeRoot, siteRoot } from './flinttrade-source.mjs';
 
 import { repositoryBrowseUrl, rewriteMarkdownRepositoryLinks } from './rewrite-repository-links.mjs';
 
-// Use fileURLToPath (not URL.pathname): on Windows `.pathname` yields "/C:/…",
-// and path.resolve("/C:/…", "..") produces a doubled-drive "C:\C:\…" that breaks
-// every mkdir/read below. fileURLToPath converts file URLs correctly on all OSes.
-const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const repoRoot = process.env.FLINTTRADE_REPO_ROOT
-  ? path.resolve(process.env.FLINTTRADE_REPO_ROOT)
-  : path.resolve(siteRoot, '..', '..', '..');
+// The FlintTrade checkout the site is built from (.flinttrade/ by default; see
+// scripts/fetch-flinttrade.sh). Every repository path below is relative to it.
+const repoRoot = flinttradeRoot;
+const repositoryIdentity = JSON.parse(
+  readFileSync(path.join(repoRoot, 'packages/core/design-system/src/repository.json'), 'utf8'),
+);
 
 function brandValueLine() {
   const copyPath = path.join(repoRoot, 'packages/core/design-system/src/brand/copy.ts');
@@ -32,11 +30,9 @@ const publicRoot = path.join(siteRoot, 'public', 'flinttrade');
 const generationLockDir = path.join(siteRoot, '.content-generation.lock');
 const repositoryOwner = repositoryIdentity.canonical_owner;
 const repositoryName = repositoryIdentity.name;
-const repositoryRef =
-  process.env.FLINTTRADE_SITE_SOURCE_SHA ||
-  process.env.VERCEL_GIT_COMMIT_SHA ||
-  process.env.VERCEL_GIT_COMMIT_REF ||
-  'main';
+// Links into FlintTrade point at the commit the content was generated from.
+const flinttradeSha = flinttradeCommit(repoRoot);
+const repositoryRef = flinttradeLinkRef(repoRoot);
 
 const fallbackPackagePaths = [
   'apps/site',
@@ -715,6 +711,12 @@ async function main() {
   await writeFileAtomic(path.join(generatedRoot, 'docs-index.json'), JSON.stringify(docsIndex, null, 2));
   await writeFileAtomic(path.join(generatedRoot, 'packages-index.json'), JSON.stringify(packages, null, 2));
   await writeFileAtomic(path.join(generatedRoot, 'version.json'), JSON.stringify(versionInfo, null, 2));
+  // The FlintTrade commit this build was generated from. The install-script
+  // routes redirect to scripts at this exact commit.
+  await writeFileAtomic(
+    path.join(generatedRoot, 'flinttrade-source.json'),
+    JSON.stringify({ sha: flinttradeSha }, null, 2),
+  );
   await writeFileAtomic(
     path.join(generatedRoot, 'repo-source-links.json'),
     JSON.stringify(Object.fromEntries(repoSourceLinks), null, 2),

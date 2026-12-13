@@ -7,7 +7,11 @@ import { githubUrlForDocsSlug } from './repo-source-links';
 
 import { REPO_URL } from '@flinttrade/design-system/repository';
 
-const REPO_ROOT = resolve(process.cwd(), '..', '..', '..');
+import { flinttradeLinkRef, flinttradeRoot } from '../../scripts/flinttrade-source.mjs';
+
+const REPO_ROOT = flinttradeRoot;
+// The generator pins links to the FlintTrade commit it read the docs from.
+const REF = flinttradeLinkRef();
 const SITE_ROOT = process.cwd();
 
 describe('docs markdown is left unchanged', () => {
@@ -26,22 +30,22 @@ describe('generated docs content', () => {
   it('rewrites DESKTOP.md source links to GitHub instead of /docs/... routes', () => {
     const generated = readFileSync(join(SITE_ROOT, 'content/docs/desktop.mdx'), 'utf8');
     expect(generated).toContain(
-      `${REPO_URL}/tree/main/scripts/install`,
+      `${REPO_URL}/tree/${REF}/scripts/install`,
     );
     expect(generated).toContain(
-      `${REPO_URL}/blob/main/packaging/desktop_backend.py`,
+      `${REPO_URL}/blob/${REF}/packaging/desktop_backend.py`,
     );
     expect(generated).toContain(
-      `${REPO_URL}/blob/main/.github/workflows/desktop-release.yml`,
+      `${REPO_URL}/blob/${REF}/.github/workflows/desktop-release.yml`,
     );
     expect(generated).toContain(
-      `${REPO_URL}/tree/main/packages/apps/desktop/electron`,
+      `${REPO_URL}/tree/${REF}/packages/apps/desktop/electron`,
     );
     expect(generated).toContain(
-      `${REPO_URL}/tree/main/packages/apps/desktop/splash`,
+      `${REPO_URL}/tree/${REF}/packages/apps/desktop/splash`,
     );
     expect(generated).toContain(
-      `${REPO_URL}/tree/main/packages/apps/desktop/resources/bootstrap`,
+      `${REPO_URL}/tree/${REF}/packages/apps/desktop/resources/bootstrap`,
     );
     expect(generated).not.toContain('](../scripts/install/)');
     expect(generated).not.toContain('](/docs/scripts/install');
@@ -54,13 +58,13 @@ describe('generated docs content', () => {
       readFileSync(join(SITE_ROOT, 'src/generated/repo-source-links.json'), 'utf8'),
     ) as Record<string, string>;
     expect(recorded['scripts/install']).toBe(
-      `${REPO_URL}/tree/main/scripts/install`,
+      `${REPO_URL}/tree/${REF}/scripts/install`,
     );
     expect(recorded['packaging/desktop_backend.py']).toBe(
-      `${REPO_URL}/blob/main/packaging/desktop_backend.py`,
+      `${REPO_URL}/blob/${REF}/packaging/desktop_backend.py`,
     );
     expect(recorded['.github/workflows/desktop-release.yml']).toBe(
-      `${REPO_URL}/blob/main/.github/workflows/desktop-release.yml`,
+      `${REPO_URL}/blob/${REF}/.github/workflows/desktop-release.yml`,
     );
   });
 });
@@ -97,7 +101,7 @@ describe('site generator wiring', () => {
     expect(generator).toContain('rewrite-repository-links.mjs');
     expect(generator).toContain('rewriteMarkdownRepositoryLinks');
     expect(generator).toContain('repo-source-links.json');
-    expect(generator).toContain('FLINTTRADE_SITE_SOURCE_SHA');
+    expect(generator).toContain('flinttradeLinkRef');
   });
 
   it('redirects leftover /docs/<repo-path> requests from the docs page', () => {

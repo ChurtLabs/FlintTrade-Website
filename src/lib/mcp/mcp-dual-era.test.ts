@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
 
+import { flinttradeRoot } from '../../../scripts/flinttrade-source.mjs';
+
 // MCP 2026 dual-era docs-server pilot — real executable matrix (no placeholders).
 // Pin: { versionNegotiation: { mode: { pin: '2026-07-28' } } }
 // Callable handler (fetch-compatible, not `.fetch`); real stdio/cache/safety;
@@ -47,7 +49,8 @@ const EXPECTED_RESOURCE_TEMPLATES = [
 
 /** Site package root so stdio spawn resolves `src/mcp/stdio.ts` regardless of vitest cwd. */
 const SITE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const REPO_ROOT = path.resolve(SITE_ROOT, '../../..');
+/** The FlintTrade checkout the site is built from. */
+const REPO_ROOT = flinttradeRoot;
 
 type CacheableResult = {
   ttlMs: number;

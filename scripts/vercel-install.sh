@@ -1,24 +1,30 @@
 #!/bin/sh
-# Vercel's installCommand for the site.
+# Vercel's installCommand for the site. CI runs it too.
 #
-# Runs from packages/apps/site (the project's configured root directory) and
-# installs the whole workspace from the repo root, so the site resolves against
-# the same frozen lockfile everything else does.
+# 1. Fetch FlintTrade at FLINTTRADE_REF (default main) into .flinttrade/.
+# 2. Install the site's own dependencies from its frozen lockfile. The
+#    design-system package links to the checkout from step 1.
+# 3. Install the terminal and the design-system workspace package (the
+#    terminal's Vite build compiles design-system source in place) inside the
+#    checkout, from FlintTrade's own frozen lockfile, settings, pnpmfile and
+#    pnpm pin, so the build can produce the /demo-app terminal demo. Skipped
+#    when FLINTTRADE_SKIP_DEMO=1, which also skips the demo build.
 set -eu
 
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-repo_root=$(CDPATH= cd -- "$here/../../../.." && pwd)
 
-cd "$repo_root"
+# Invoked through `sh` rather than executed directly: the shell scripts are
+# tracked without the exec bit, so exec'ing one straight fails with
+# "Permission denied".
+sh "$here/fetch-flinttrade.sh"
 
-# The site's pnpmfile has to be visible at the workspace root for the install to
-# pick it up; Vercel checks out the whole repo but runs with the site as its root.
-if [ ! -f .pnpmfile.cjs ]; then
-	cp packages/apps/site/pnpmfile.cjs .pnpmfile.cjs
+sh "$here/vercel-pnpm.sh" install --frozen-lockfile --reporter=append-only
+
+if [ "${FLINTTRADE_SKIP_DEMO:-}" = 1 ]; then
+	echo "[vercel-install] FLINTTRADE_SKIP_DEMO=1; not installing the terminal demo."
+	exit 0
 fi
 
-# Invoked through `sh` rather than executed directly: tracked shell scripts in
-# this repo carry a shebang but not the exec bit (14 of 27 at the time of
-# writing), so exec'ing one straight fails with "Permission denied" — which is
-# exactly how the first version of this script died on Vercel.
-exec sh "$here/vercel-pnpm.sh" install --frozen-lockfile --reporter=append-only
+exec sh "$here/vercel-pnpm.sh" --project "$here/../.flinttrade" \
+	install --frozen-lockfile --filter @flinttrade/terminal --filter @flinttrade/design-system \
+	--reporter=append-only

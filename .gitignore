@@ -1,3 +1,5 @@
+# FlintTrade checkout fetched by scripts/fetch-flinttrade.sh.
+.flinttrade
 .next/
 .source/
 .content-generation.lock/

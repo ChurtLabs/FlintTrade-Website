@@ -12,7 +12,10 @@ import { describe, expect, it } from 'vitest';
 
 import { REPO_URL } from '@flinttrade/design-system/repository';
 
-const REPO_ROOT = resolve(process.cwd(), '..', '..', '..');
+import { flinttradeRoot } from '../../scripts/flinttrade-source.mjs';
+
+// FlintTrade's docs, read from the checkout the site is built from.
+const REPO_ROOT = flinttradeRoot;
 const DOCS_DIR = resolve(REPO_ROOT, 'docs');
 const DOCS_JSON = resolve(REPO_ROOT, 'docs.json');
 

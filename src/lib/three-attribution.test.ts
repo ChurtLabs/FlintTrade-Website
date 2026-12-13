@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { flinttradeRoot } from '../../scripts/flinttrade-source.mjs';
+
 const expectedThreeLicence = `The MIT License
 
 Copyright © 2010-2026 three.js authors
@@ -27,7 +29,8 @@ THE SOFTWARE.
 
 describe('Three.js bundled-library attribution', () => {
   it('ships the exact Three.js r185 MIT licence and names it in the human NOTICE', () => {
-    const repoRoot = resolve(process.cwd(), '..', '..', '..');
+    // The human NOTICE lives in FlintTrade, read from the fetched checkout.
+    const repoRoot = flinttradeRoot;
     const licencePath = resolve(process.cwd(), 'public', 'licenses', 'three-LICENSE');
     const noticePath = resolve(repoRoot, 'notice');
 

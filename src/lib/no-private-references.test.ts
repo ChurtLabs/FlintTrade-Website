@@ -18,7 +18,10 @@ import { describe, expect, it } from 'vitest';
 
 import { docsIndex } from './mcp/data';
 
-const REPO_ROOT = resolve(process.cwd(), '..', '..', '..');
+import { flinttradeRoot } from '../../scripts/flinttrade-source.mjs';
+
+// FlintTrade's root markdown and docs/, read from the fetched checkout.
+const REPO_ROOT = flinttradeRoot;
 
 /** Substrings that must never appear on any public surface. */
 const DENIED_SUBSTRINGS = ['.local/', 'reference-research', 'Nitro'] as const;

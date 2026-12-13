@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -10,8 +9,7 @@ import {
   shouldHidePageDescription,
   shouldRenderDocsDescription,
 } from './docs-description.mjs';
-
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
+import { flinttradeRoot as repoRoot } from './flinttrade-source.mjs';
 
 const docsReadme = readFileSync(join(repoRoot, 'docs/README.md'), 'utf8');
 const userGuide = readFileSync(join(repoRoot, 'docs/USER_GUIDE.md'), 'utf8');

@@ -1,0 +1,51 @@
+# pnpm settings for the site. This file is the ONLY place they live: from pnpm
+# 10 onwards .npmrc is read for auth and registry keys alone.
+#
+# The settings, build allowlist and overrides below were carried over from
+# ChurtLabs/FlintTrade's pnpm-workspace.yaml when the site moved out of that
+# monorepo. Only the entries that apply to the site's own dependency tree were
+# kept. The terminal demo is installed separately inside the fetched FlintTrade
+# checkout, against FlintTrade's own lockfile and settings (see
+# scripts/vercel-install.sh).
+strictPeerDependencies: true
+autoInstallPeers: false
+saveExact: true
+auditLevel: high
+verifyStoreIntegrity: true
+
+# pnpm self-management stays off: a version mismatch against the
+# "packageManager" pin in package.json is an error, and pnpm never downloads or
+# switches to another release by itself. scripts/vercel-pnpm.sh runs the pinned
+# release instead.
+pmOnFail: error
+
+# Dependency build scripts. pnpm 11 and later fail the install on any build
+# script that is not allowlisted here.
+allowBuilds:
+  # esbuild ships its platform binary as an optional dependency; the postinstall
+  # re-validates it. Required by vite, vitest and tsx.
+  esbuild: true
+
+# Security overrides that match packages in the site's tree. Re-check the
+# lockfile's `overrides:` header after touching anything below.
+overrides:
+  esbuild: 0.28.2
+  postcss: 8.5.29
+  # GHSA-rgj7-g3m4-5g8c: inherited libheif RCEs, patched in 0.35.4.
+  # Stay on the latest 0.35.x.
+  sharp: 0.35.5
+  # GHSA-mrhx-c7xc-m3w5: oversized collection validation can exhaust memory,
+  # patched in zod >=4.6.6. There is no patched 3.x release.
+  'zod@<4.6.6': 4.6.7
+  # GHSA-ghv9-86vm-4v8m (critical) and two further HIGH advisories in the
+  # Windows spawn path, patched in 7.1.2 (latest 7.x).
+  'cross-spawn@>=7.0.0 <7.1.2': 7.1.2
+  # GHSA-rfgv-xxqx-mfg5, GHSA-w293-vg96-wgc3, GHSA-xjj6-f33q-929c,
+  # GHSA-4w7w-5xrc-9h26, GHSA-2m5v-pch6-74hx and GHSA-qrxm-fqhp-jwvm are patched
+  # in 6.29.1 and 7.30.1. jsdom resolves 8.x from its own range today; these
+  # keep an older line from coming back.
+  'undici@>=6.0.0 <7.0.0': 6.29.1
+  'undici@>=7.0.0 <8.0.0': 7.30.1
+  # GHSA-x5fp / CVE-2026-45820: ZIP64 unzipSync infinite loop on 0.6.0-0.6.10.
+  # The tree is on 0.8.x; this keeps a 0.6.x copy from coming back.
+  'fflate@<0.6.11': 0.6.11

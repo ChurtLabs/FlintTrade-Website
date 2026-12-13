@@ -4,8 +4,8 @@
 @import '@flinttrade/design-system/tokens.css';
 @import '@flinttrade/design-system/glass.css';
 @import '@flinttrade/design-system/cinematic.css';
-@source '../../../../core/design-system/src/**/*.{ts,tsx,css}';
-@source '../../../../core/design-system/src/components/**/*.{ts,tsx}';
+@source '../../.flinttrade/packages/core/design-system/src/**/*.{ts,tsx,css}';
+@source '../../.flinttrade/packages/core/design-system/src/components/**/*.{ts,tsx}';
 
 /*
  * Theme variables mirror the terminal's Graphite cinematic theme

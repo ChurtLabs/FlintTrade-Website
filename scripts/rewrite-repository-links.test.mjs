@@ -1,7 +1,6 @@
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -14,8 +13,7 @@ import {
 
 import { CANONICAL_REPOSITORY, REPO_URL } from '@flinttrade/design-system/repository';
 
-const SITE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const REPO_ROOT = resolve(SITE_ROOT, '..', '..', '..');
+import { flinttradeRoot as REPO_ROOT } from './flinttrade-source.mjs';
 
 const GITHUB = {
   owner: CANONICAL_REPOSITORY.owner,

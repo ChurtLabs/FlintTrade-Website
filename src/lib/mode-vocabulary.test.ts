@@ -9,7 +9,10 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-const repoRoot = resolve(process.cwd(), '..', '..', '..');
+import { flinttradeRoot } from '../../scripts/flinttrade-source.mjs';
+
+// FlintTrade's docs and terminal source, read from the fetched checkout.
+const repoRoot = flinttradeRoot;
 const MODE_LINES = [
   ...readFileSync(resolve(repoRoot, 'packages/apps/terminal/src/lib/modeHonesty.ts'), 'utf8').matchAll(
     /^\s+(?:explore|practice|live): "([^"]+)",$/gm,

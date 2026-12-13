@@ -23,14 +23,13 @@ describe('site production build script', () => {
     expect(pkg.scripts?.start).not.toContain('vercel');
   });
 
-  it('declares explicit portable repository-root turbopack.root (three levels above site config)', () => {
+  it('declares an explicit portable turbopack.root at the site repository root', () => {
     const configSource = readFileSync(
       path.resolve(process.cwd(), 'next.config.mjs'),
       'utf8'
     );
     expect(configSource).toContain("turbopack: {");
     expect(configSource).toContain("root: repoRoot");
-    expect(configSource).toContain("fileURLToPath(import.meta.url)");
-    expect(configSource).toContain("resolve(__dirname, '../../..')");
+    expect(configSource).toContain("const repoRoot = dirname(fileURLToPath(import.meta.url));");
   });
 });

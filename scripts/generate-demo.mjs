@@ -1,21 +1,24 @@
 /**
  * generate-demo.mjs — build the terminal demo for the public site.
  *
- * Runs `vite build --base=/demo-app/` in packages/apps/terminal and copies
- * the bundle into public/demo-app/ (gitignored). The Next.js rewrites in
- * next.config.mjs give the SPA its deep-route fallback.
+ * Runs `vite build --base=/demo-app/` in packages/apps/terminal of the fetched
+ * FlintTrade checkout (see scripts/flinttrade-source.mjs) and copies the bundle
+ * into public/demo-app/ (gitignored). The Next.js rewrites in next.config.mjs
+ * give the SPA its deep-route fallback.
+ *
+ * The terminal's dependencies are installed inside that checkout, from
+ * FlintTrade's own lockfile, by scripts/vercel-install.sh.
  *
  * Skip with FLINTTRADE_SKIP_DEMO=1 (e.g. docs-only local work).
  */
 
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const siteDir = join(here, '..');
-const terminalDir = join(siteDir, '..', 'terminal');
+import { flinttradeRoot, siteRoot as siteDir } from './flinttrade-source.mjs';
+
+const terminalDir = join(flinttradeRoot, 'packages', 'apps', 'terminal');
 const outDir = join(siteDir, 'public', 'demo-app');
 const viteJs = join(terminalDir, 'node_modules', 'vite', 'bin', 'vite.js');
 
@@ -26,14 +29,18 @@ if (process.env.FLINTTRADE_SKIP_DEMO === '1') {
 }
 
 if (!existsSync(join(terminalDir, 'package.json'))) {
-  console.error(`[generate-demo] terminal package not found at ${terminalDir}`);
+  console.error(
+    `[generate-demo] terminal package not found at ${terminalDir} — run ` +
+      'scripts/vercel-install.sh (or scripts/fetch-flinttrade.sh) first.',
+  );
   process.exit(1);
 }
 
 if (!existsSync(viteJs)) {
   console.error(
-    '[generate-demo] vite not installed in packages/apps/terminal — run a workspace ' +
-      'install with devDependencies (NODE_ENV=production installs skip them).',
+    '[generate-demo] vite not installed in the FlintTrade checkout\'s packages/apps/terminal — ' +
+      'run scripts/vercel-install.sh, which installs the terminal with devDependencies ' +
+      '(NODE_ENV=production installs skip them).',
   );
   process.exit(1);
 }
