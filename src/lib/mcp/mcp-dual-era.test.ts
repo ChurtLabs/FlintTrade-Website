@@ -149,15 +149,15 @@ async function assertExactPublicCatalogue(client: Client): Promise<void> {
 
 async function assertListedSlashNamedPackageIsReadable(client: Client): Promise<void> {
   const resources = await client.listResources();
-  const packageResource = resources.resources.find((resource) => resource.name === 'apps/site');
+  const packageResource = resources.resources.find((resource) => resource.name === 'apps/terminal');
   expect(packageResource).toBeDefined();
-  if (!packageResource) throw new Error('The apps/site package resource was not listed.');
+  if (!packageResource) throw new Error('The apps/terminal package resource was not listed.');
 
-  expect(packageResource.uri).toBe('flinttrade://packages/apps%2Fsite');
+  expect(packageResource.uri).toBe('flinttrade://packages/apps%2Fterminal');
   const read = await client.readResource({ uri: packageResource.uri });
   expect(read.contents.length).toBeGreaterThan(0);
   const firstContent = read.contents[0] as { text?: string };
-  expect(firstContent.text).toContain('Source: packages/apps/site/README.md');
+  expect(firstContent.text).toContain('Source: packages/apps/terminal/README.md');
 }
 
 async function assertMalformedDocSlugReturnsNotFound(client: Client): Promise<void> {

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -35,7 +35,6 @@ const flinttradeSha = flinttradeCommit(repoRoot);
 const repositoryRef = flinttradeLinkRef(repoRoot);
 
 const fallbackPackagePaths = [
-  'apps/site',
   'apps/terminal',
   'core/core',
   'core/data',
@@ -104,9 +103,14 @@ const setupDocs = [
   ['docs/setup/backup.md', 'setup/backup', 'Setup', 'Local backup and restore guide'],
 ];
 
-const releaseDocs = [
-  ['docs/releases/v0.0.1.md', 'releases/v0.0.1', 'Releases', 'FlintTrade v0.0.1 release notes'],
-];
+// Release notes are read from the FlintTrade checkout, newest first, so a new
+// FlintTrade release reaches the site without an edit here. (FlintTrade's
+// release script used to add each note to this list while the site lived in
+// that repository.)
+const releaseDocs = listReleaseNoteFiles().map((file) => {
+  const tag = file.replace(/\.md$/, '');
+  return [`docs/releases/${file}`, `releases/${tag}`, 'Releases', `FlintTrade ${tag} release notes`];
+});
 const releasePages = releaseDocs.map(([, slug]) => slug.replace(/^releases\//, ''));
 
 const manualDocs = [
@@ -115,7 +119,9 @@ const manualDocs = [
     area: 'MCP',
     title: 'Docs and Contribution MCP',
     description: 'Read-only MCP surfaces for development, documentation, and contribution workflows.',
-    sourcePath: 'packages/apps/site/src/app/mcp/page.tsx',
+    // The site is its own repository (ChurtLabs/FlintTrade-Website), so its
+    // paths carry the repository name rather than reading as FlintTrade paths.
+    sourcePath: 'FlintTrade-Website/src/app/mcp/page.tsx',
     content: `The FlintTrade docs MCP is a read-only development assistant. It exposes repository documentation, package orientation, testing recommendations, and contribution prompts. It does not expose broker credentials, live trading, account state, fund data, order IDs, or order-placement tools.`,
   },
   {
@@ -123,7 +129,7 @@ const manualDocs = [
     area: 'Contributing',
     title: 'Contributing Through the Site',
     description: 'How the public site guides developers from reading docs to opening focused pull requests.',
-    sourcePath: 'packages/apps/site/src/app/contribute/page.tsx',
+    sourcePath: 'FlintTrade-Website/src/app/contribute/page.tsx',
     content: `The contribution surface points developers to the Developer Guide, package READMEs, CI contract, setup guides, API reference, and MCP prompts for planning safe changes. Documentation remains canonical in the repository root docs folder.`,
   },
 ];
@@ -133,6 +139,18 @@ const docsToGenerate = [...rootDocs, ...setupDocs, ...releaseDocs];
 const docRouteBySourcePath = new Map(
   docsToGenerate.map(([sourcePath, slug]) => [sourcePath, `/docs/${slug === 'index' ? '' : slug}`]),
 );
+
+function listReleaseNoteFiles() {
+  const releaseNote = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\.md$/;
+  try {
+    return readdirSync(path.join(repoRoot, 'docs', 'releases'))
+      .filter((file) => releaseNote.test(file))
+      .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+    return ['v0.0.1.md'];
+  }
+}
 
 function githubFallbackUrl(kind, repoPath) {
   return repositoryBrowseUrl({
@@ -694,9 +712,10 @@ async function main() {
     { label: 'Run all Python tests', command: 'python scripts/ft.py test' },
     { label: 'Run focused terminal build', command: 'pnpm --filter @flinttrade/terminal build' },
     { label: 'Run terminal unit tests', command: 'pnpm --filter @flinttrade/terminal exec vitest run' },
-    { label: 'Typecheck the site', command: 'pnpm --filter @flinttrade/site typecheck' },
-    { label: 'Run site unit tests', command: 'pnpm --filter @flinttrade/site test' },
-    { label: 'Build the site', command: 'pnpm --filter @flinttrade/site build' },
+    // The site is its own repository: these run from a FlintTrade-Website clone.
+    { label: 'Typecheck the site (in a FlintTrade-Website clone)', command: 'sh scripts/vercel-pnpm.sh run typecheck' },
+    { label: 'Run site unit tests (in a FlintTrade-Website clone)', command: 'sh scripts/vercel-pnpm.sh run test' },
+    { label: 'Build the site (in a FlintTrade-Website clone)', command: 'sh scripts/vercel-build.sh' },
   ];
 
   const docsIndex = {

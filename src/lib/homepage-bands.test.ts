@@ -78,7 +78,9 @@ describe('product-led homepage with the preserved signature', () => {
     expect(pageSource).not.toContain(`'${BRAND_VALUE_LINE}'`);
     expect(pageSource).not.toContain(`"${BRAND_VALUE_LINE}"`);
     expect(pageSource).not.toContain('Use Practice and example data first');
-    expect(pageSource).toContain('v0.0.1 is not production ready');
+    // The tag comes from FlintTrade's VERSION, so a release needs no edit here.
+    expect(pageSource).toContain('{APP_VERSION_TAG} is not production ready');
+    expect(pageSource).not.toMatch(/v\d+\.\d+\.\d+[^ ]* is not production ready/);
     expect(pageSource).toContain('/demo-app/welcome');
   });
 

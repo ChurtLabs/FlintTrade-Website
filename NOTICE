@@ -1,0 +1,16 @@
+# NOTICE
+
+FlintTrade-Website
+Copyright 2026 the FlintTrade authors
+
+The public website for FlintTrade (https://github.com/ChurtLabs/FlintTrade).
+FlintTrade's own NOTICE, in that repository, covers FlintTrade itself.
+
+## Bundled third-party libraries
+
+The site ships the following library to browsers, so its licence travels with
+it:
+
+- Three.js r187 (MIT) — Copyright © 2010-2026 three.js authors
+  The complete licence is bundled at `public/licenses/three-LICENSE` and served
+  at `/licenses/three-LICENSE`.

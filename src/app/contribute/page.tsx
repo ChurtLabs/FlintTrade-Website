@@ -13,7 +13,7 @@ const steps = [
   {
     icon: TestTube2,
     title: 'Run focused checks first',
-    copy: 'Use package-specific pytest, terminal Vitest/typecheck, or the site build before broader Makefile checks.',
+    copy: 'Use package-specific pytest or terminal Vitest/typecheck before broader Makefile checks, and build the website from its own repository for docs changes.',
   },
   {
     icon: GitPullRequest,
@@ -76,13 +76,26 @@ python scripts/ft.py lint`}</pre>
               <span>one command per line</span>
             </header>
             <pre>{`cd packages/apps/terminal
-npm run typecheck
-
-cd packages/apps/site
-npm run build`}</pre>
+npm run typecheck`}</pre>
             <p className="code-panel-note">
               Windows PowerShell has no <span className="font-mono">{'&&'}</span> chaining, so the
               directory change and the command it feeds are listed separately rather than joined.
+            </p>
+          </div>
+          <div className="code-panel">
+            <header>
+              <span>Website checks</span>
+              <span>FlintTrade-Website</span>
+            </header>
+            <pre>{`git clone https://github.com/ChurtLabs/FlintTrade-Website.git
+cd FlintTrade-Website
+sh scripts/vercel-install.sh
+sh scripts/vercel-build.sh`}</pre>
+            <p className="code-panel-note">
+              This site lives in its own repository and builds from a FlintTrade checkout. To see a
+              docs change before it merges, make <span className="font-mono">.flinttrade</span> a
+              symbolic link to your FlintTrade clone first. The scripts need a POSIX shell; on
+              Windows, run them from Git Bash or WSL.
             </p>
           </div>
         </div>

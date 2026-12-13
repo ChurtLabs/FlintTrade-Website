@@ -173,6 +173,25 @@ describe('MCP capabilities', () => {
     expect(recommendation.reason).toContain('services/journal');
   });
 
+  it('sends website paths to the FlintTrade-Website repository and its own checks', () => {
+    const recommendation = recommendTests(['FlintTrade-Website/src/app/mcp/page.tsx']);
+
+    expect(recommendation.commands).toEqual([
+      'sh scripts/vercel-install.sh',
+      'sh scripts/vercel-pnpm.sh run typecheck',
+      'sh scripts/vercel-pnpm.sh run test',
+      'sh scripts/vercel-build.sh',
+    ]);
+    expect(recommendation.reason).toContain('FlintTrade-Website');
+    expect(recommendation.commands.join(' ')).not.toContain('@flinttrade/site');
+
+    for (const repoPath of ['FlintTrade-Website/src/app/page.tsx', 'packages/apps/site/src/app/page.tsx']) {
+      const explanation = explainRepoPath(repoPath);
+      expect(explanation).toContain('https://github.com/ChurtLabs/FlintTrade-Website');
+      expect(explanation).not.toContain('@flinttrade/site');
+    }
+  });
+
   it('explains nested package paths from the generated package index', () => {
     expect(explainRepoPath('packages/apps/terminal/src/routes/HomeRoute.tsx')).toContain('Terminal');
   });

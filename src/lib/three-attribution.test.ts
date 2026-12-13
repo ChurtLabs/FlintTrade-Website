@@ -2,8 +2,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { flinttradeRoot } from '../../scripts/flinttrade-source.mjs';
-
 const expectedThreeLicence = `The MIT License
 
 Copyright © 2010-2026 three.js authors
@@ -28,18 +26,25 @@ THE SOFTWARE.
 `;
 
 describe('Three.js bundled-library attribution', () => {
-  it('ships the exact Three.js r185 MIT licence and names it in the human NOTICE', () => {
-    // The human NOTICE lives in FlintTrade, read from the fetched checkout.
-    const repoRoot = flinttradeRoot;
-    const licencePath = resolve(process.cwd(), 'public', 'licenses', 'three-LICENSE');
-    const noticePath = resolve(repoRoot, 'notice');
+  it('ships the exact Three.js MIT licence and names it in this repository\'s NOTICE', () => {
+    // The site ships three.js, so its attribution lives here, not in FlintTrade.
+    const siteRoot = process.cwd();
+    const licencePath = resolve(siteRoot, 'public', 'licenses', 'three-LICENSE');
+    const noticePath = resolve(siteRoot, 'NOTICE');
 
     expect(existsSync(licencePath)).toBe(true);
     if (!existsSync(licencePath)) return;
-
     expect(readFileSync(licencePath, 'utf8')).toBe(expectedThreeLicence);
+
+    // The NOTICE names the revision the site actually depends on (0.187.0 is r187).
+    const manifest = JSON.parse(readFileSync(resolve(siteRoot, 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>;
+    };
+    const revision = /^0\.(\d+)\.\d+$/.exec(manifest.dependencies.three)?.[1];
+    expect(revision).toBeDefined();
+
     const notice = readFileSync(noticePath, 'utf8');
-    expect(notice).toContain('- Three.js r185 (MIT) — Copyright © 2010-2026 three.js authors');
-    expect(notice).toContain('`packages/apps/site/public/licenses/three-LICENSE`');
+    expect(notice).toContain(`- Three.js r${revision} (MIT) — Copyright © 2010-2026 three.js authors`);
+    expect(notice).toContain('`public/licenses/three-LICENSE`');
   });
 });
