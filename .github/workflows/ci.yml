@@ -110,3 +110,6 @@ jobs:
             exit 0
           fi
           pnpm exec wrangler deploy
+          # A new version takes a few seconds to reach every Cloudflare location.
+          sleep 10
+          node scripts/check-site.mjs "$(node -p "require('./src/generated/site.json').origin")"
