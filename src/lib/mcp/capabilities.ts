@@ -156,6 +156,14 @@ export function explainRepoPath(repoPath: string): string {
     ].join('\n');
   }
 
+  if (cleanPath === 'apps/desk' || cleanPath.startsWith('apps/desk/')) {
+    return `${cleanPath} belongs to the native Rust desk, which is in development and not released. It has its own Cargo workspace and lock. Start with apps/desk/README.md, and run cargo test inside apps/desk.`;
+  }
+
+  if (/^(crates|xtask)(\/|$)/.test(cleanPath) || cleanPath === 'Cargo.toml' || cleanPath === 'Cargo.lock') {
+    return `${cleanPath} belongs to the Rust workspace that FlintTrade is moving to. docs/RUST.md lists each crate and its rules. Check a change with cargo xtask check.`;
+  }
+
   const pkg = findPackageForPath(cleanPath);
   if (pkg) {
     return `${cleanPath} belongs to the ${pkg.title} package. ${pkg.description} Source overview: ${pkg.sourcePath}.`;
@@ -199,9 +207,23 @@ export function recommendTests(changedPaths: string[]): TestRecommendation {
       commands.add('pnpm --filter @flinttrade/terminal typecheck');
       reasons.add(`The website reads the design system too; check it from a ${SITE_REPOSITORY} clone with .flinttrade linked to this checkout.`);
       commands.add(SITE_TYPECHECK_COMMAND);
+    } else if (changedPath.startsWith('apps/desk/')) {
+      reasons.add('Native desk changed; run its checks inside apps/desk, which has its own Cargo workspace.');
+      commands.add('cargo test --locked');
+      commands.add('cargo clippy --locked --all-targets -- -D warnings');
+    } else if (/^(crates|xtask)\//.test(changedPath)) {
+      reasons.add('Rust workspace changed.');
+      commands.add('cargo xtask check');
     } else if (changedPath.startsWith('packages/core/ticks/')) {
-      reasons.add('Rust/PyO3 tick processing changed.');
-      commands.add('cargo test --manifest-path packages/core/ticks/Cargo.toml');
+      reasons.add('The Python package around the Rust tick engine changed; rebuild it, then test both sides.');
+      commands.add('uv sync');
+      commands.add('cargo test -p flinttrade-backtest');
+      commands.add('python scripts/ft.py test-fast packages/core/ticks/tests/ -v');
+    } else if (changedPath.startsWith('packages/core/native/')) {
+      reasons.add('The Python package around the Rust core changed; rebuild it, then test both sides.');
+      commands.add('uv sync');
+      commands.add('cargo test -p flinttrade-core');
+      commands.add('python scripts/ft.py test-fast packages/core/native/tests/ -v');
     } else if (changedPath.startsWith('packages/')) {
       const changedPackage = findPackageForPath(changedPath);
       const packagePath = changedPackage ? packageRoot(changedPackage) : changedPath.split('/').slice(0, 3).join('/');

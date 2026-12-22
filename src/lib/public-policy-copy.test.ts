@@ -36,7 +36,7 @@ describe('public site copy policy', () => {
     expect(combined).not.toContain('live ' + 'demo');
     expect(combined).not.toContain('Sandbox Demo');
     expect(combined).toContain('Demo (example data)');
-    expect(combined).toContain('Install the web app');
+    expect(combined).toContain('Run it from source');
     expect(combined).not.toContain('Start exploring — no install needed');
   });
 

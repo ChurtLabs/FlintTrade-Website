@@ -94,7 +94,7 @@ export function ProductOverview() {
             Review demo (example data) <ExternalLink size={16} aria-hidden="true" />
           </Link>
         </div>
-        <p className="product-note">The public demo uses example data. No broker is connected and no orders are sent.</p>
+        <p className="product-note">The public demo is today&rsquo;s browser terminal with example data. No broker is connected and no orders are sent.</p>
       </section>
     </>
   );

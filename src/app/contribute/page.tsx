@@ -13,7 +13,7 @@ const steps = [
   {
     icon: TestTube2,
     title: 'Run focused checks first',
-    copy: 'Use package-specific pytest or terminal Vitest/typecheck before broader Makefile checks, and build the website from its own repository for docs changes.',
+    copy: 'Use the crate, package or terminal tests closest to the change before broader checks, and build the website from its own repository for docs changes.',
   },
   {
     icon: GitPullRequest,
@@ -34,10 +34,10 @@ export default function ContributePage() {
       <section className="subpage">
         <h1>How to contribute.</h1>
         <p>
-          FlintTrade spans Python services, a React terminal, Rust tick processing,
-          an evidence-gated native broker gateway, and a desktop shell. A broker session
-          cannot be started from the terminal today. Practice mode works without a broker.
-          The public docs and MCP tools name the package, tests, and context for a change.
+          FlintTrade is moving from Python services and a React terminal to one native Rust app.
+          New features go into the Rust crates and the native desk. The Python, React and Electron
+          code takes fixes until its Rust replacement lands. The public docs and MCP tools name
+          the package, tests, and context for a change.
         </p>
 
         <div className="feature-grid">
@@ -68,6 +68,20 @@ python scripts/ft.py lint`}</pre>
               <span className="font-mono">make setup</span>, <span className="font-mono">make test</span>{' '}
               and <span className="font-mono">make lint</span> are the aliases;{' '}
               <span className="font-mono">make test-fast</span> stops at the first failure.
+            </p>
+          </div>
+          <div className="code-panel">
+            <header>
+              <span>Rust workspace</span>
+              <span>repo root</span>
+            </header>
+            <pre>{`cargo xtask check
+cargo test -p flinttrade-core`}</pre>
+            <p className="code-panel-note">
+              The first runs formatting, lints, tests, the WebAssembly build and the dependency policy, as
+              CI does. The native desk has its own workspace: run{' '}
+              <span className="font-mono">cargo test</span> inside{' '}
+              <span className="font-mono">apps/desk</span>.
             </p>
           </div>
           <div className="code-panel">
