@@ -126,6 +126,7 @@ export default function HomePage() {
             <Link
               className="button secondary"
               href="/demo-app/welcome"
+              prefetch={false}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Open Demo (example data) in a new window"

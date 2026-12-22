@@ -47,7 +47,7 @@ const redirects = readFileSync(path.join(outDir, '_redirects'), 'utf8').trim().s
 for (const [from, to, code] of redirects) {
   const { status, headers } = await ask(from);
   expect(status === Number(code), `${from}: ${status}, expected ${code}`);
-  if (code !== '200') expect(headers.get('location') === to, `${from}: goes to ${headers.get('location')}`);
+  expect(headers.get('location') === to, `${from}: goes to ${headers.get('location')}`);
 }
 
 const missing = await ask('/no-such-page');

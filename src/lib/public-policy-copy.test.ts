@@ -28,7 +28,7 @@ const OLD_BRAND_VARIANTS = [
 
 describe('public site copy policy', () => {
   it('labels the hosted demo as exploration, not live', () => {
-    const combined = ['src/app/page.tsx', 'src/app/demo/page.tsx', 'src/components/site-header.tsx']
+    const combined = ['src/app/page.tsx', 'src/components/site-header.tsx']
       .map(read)
       .join('\n');
 

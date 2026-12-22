@@ -119,7 +119,7 @@ const INSTALL_SCRIPT_PATHS: Record<InstallScriptKind, string> = {
   'uninstall-ps1': '/uninstall.ps1',
 };
 
-export type Redirect = readonly [from: string, to: string, status: 200 | 302 | 307 | 308];
+export type Redirect = readonly [from: string, to: string, status: 302 | 307 | 308];
 
 /**
  * @param sourceSha FlintTrade commit the install scripts are served from.
@@ -141,8 +141,7 @@ export function siteRedirects(sourceSha: string, repositoryLinks: Record<string,
     ['/explore', DEMO_START, 308],
     ['/faq', '/docs/faq', 308],
     ['/docs/getting-started', '/docs/setup/quickstart', 308],
-    // Same page as /docs/product-modes, under a shorter address.
-    ['/product-modes', '/docs/product-modes', 200],
+    ['/product-modes', '/docs/product-modes', 308],
     ...repository,
   ];
 }
@@ -192,6 +191,11 @@ function main(): void {
   }
   writeFileSync(path.join(outDir, '_redirects'), redirects);
   writeFileSync(path.join(outDir, '_headers'), HEADERS_FILE);
+
+  // /download would tell every visitor until the next build that the lookup
+  // failed. On CI the site already online is better than that.
+  const { releases } = JSON.parse(readFileSync(path.join(outDir, 'desktop-releases.json'), 'utf8'));
+  if (releases === null && process.env.CI) throw new Error('GitHub did not answer the release lookup; run the build again');
 
   const files = listFiles(outDir).map((file) => ({ file, bytes: statSync(path.join(outDir, file)).size }));
   assertFitsFreePlan(files);

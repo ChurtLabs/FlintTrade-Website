@@ -26,6 +26,8 @@ export function SiteHeader() {
           <Link
             key={item.href}
             href={item.href}
+            // The demo is an app of its own, with no page data to fetch ahead.
+            prefetch={item.newWindow ? false : undefined}
             target={item.newWindow ? '_blank' : undefined}
             rel={item.newWindow ? 'noopener noreferrer' : undefined}
           >

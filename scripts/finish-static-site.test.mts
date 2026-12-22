@@ -11,7 +11,7 @@ import {
   inlineScriptHashes,
   redirectsFile,
   siteRedirects,
-} from './finish-static-site.mts';
+} from './finish-static-site.mjs';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 const hash = (text: string) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`;
@@ -76,7 +76,7 @@ describe('redirects', () => {
     expect(lines).toContain('/explore /demo-app/welcome 308');
     expect(lines).toContain('/faq /docs/faq 308');
     expect(lines).toContain('/docs/getting-started /docs/setup/quickstart 308');
-    expect(lines).toContain('/product-modes /docs/product-modes 200');
+    expect(lines).toContain('/product-modes /docs/product-modes 308');
   });
 
   it('sends a docs address that names a repository file to GitHub', () => {
