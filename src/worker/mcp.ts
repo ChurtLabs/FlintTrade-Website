@@ -11,11 +11,6 @@ const handler = createFlintDocsMcpHttpHandler({
   version: APP_VERSION,
 });
 
-/**
- * Next.js route wrappers (explicit `Request` first arg) delegating to the
- * fetch-compatible callable handler. Keeps maxDuration=30 and the internal
- * handler available for tests.
- */
 export async function GET(request: Request): Promise<Response> {
   return handler(request);
 }
@@ -27,5 +22,3 @@ export async function POST(request: Request): Promise<Response> {
 export async function DELETE(request: Request): Promise<Response> {
   return handler(request);
 }
-
-export const maxDuration = 30;

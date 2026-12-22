@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { FIXTURE_DESKTOP_RELEASE, FIXTURE_GITHUB_RELEASE } from '../../../lib/desktop-release.fixtures';
-import { GITHUB_RELEASES_URL } from '../../../lib/desktop-release';
-import { GET, OPTIONS } from './route';
+import { FIXTURE_DESKTOP_RELEASE, FIXTURE_GITHUB_RELEASE } from '../lib/desktop-release.fixtures';
+import { GITHUB_RELEASES_URL } from '../lib/desktop-release';
+import { GET, OPTIONS, forgetReleases } from './desktop-release';
 
 import { REPO_URL } from '@flinttrade/design-system/repository';
 
@@ -17,6 +17,7 @@ const stableWithoutDesktopAssets = {
 
 describe('/api/desktop-release', () => {
   afterEach(() => {
+    forgetReleases();
     vi.unstubAllGlobals();
   });
 
@@ -27,7 +28,7 @@ describe('/api/desktop-release', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const response = await GET(
-      new Request('https://flinttrade.vercel.app/api/desktop-release?channel=beta'),
+      new Request('https://site.example/api/desktop-release?channel=beta'),
     );
     const release = await response.json();
 
@@ -67,7 +68,7 @@ describe('/api/desktop-release', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const response = await GET(
-      new Request('https://flinttrade.vercel.app/api/desktop-release?channel=beta'),
+      new Request('https://site.example/api/desktop-release?channel=beta'),
     );
 
     expect(response.status).toBe(200);
@@ -82,7 +83,7 @@ describe('/api/desktop-release', () => {
     );
 
     const response = await GET(
-      new Request('https://flinttrade.vercel.app/api/desktop-release?channel=stable'),
+      new Request('https://site.example/api/desktop-release?channel=stable'),
     );
     const body = await response.json();
 
@@ -94,13 +95,35 @@ describe('/api/desktop-release', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('rate limited', { status: 429 })));
 
     const response = await GET(
-      new Request('https://flinttrade.vercel.app/api/desktop-release?channel=beta'),
+      new Request('https://site.example/api/desktop-release?channel=beta'),
     );
     const body = await response.json();
 
     expect(response.status).toBe(503);
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
     expect(body.error).toMatch(/HTTP 429/);
+  });
+
+  it('uses the releases saved with the build when GitHub refuses the lookup', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('rate limited', { status: 403 })));
+
+    const response = await GET(
+      new Request('https://site.example/api/desktop-release?channel=beta'),
+      async () => [FIXTURE_GITHUB_RELEASE],
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(FIXTURE_DESKTOP_RELEASE);
+  });
+
+  it('asks GitHub once while an answer is fresh', async () => {
+    const fetchMock = vi.fn(async () => Response.json([FIXTURE_GITHUB_RELEASE]));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await GET(new Request('https://site.example/api/desktop-release'));
+    await GET(new Request('https://site.example/api/desktop-release'));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('serves CORS preflight for installer clients', async () => {

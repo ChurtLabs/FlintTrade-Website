@@ -27,10 +27,4 @@ describe('product modes docs page', () => {
     expect(page).toContain('**Unavailable** means the session mode could not be confirmed');
     expect(page).toContain('**Connected (read)** is a broker status');
   });
-
-  it('opens /product-modes on the generated docs page', () => {
-    const config = readSite('next.config.mjs');
-    expect(config).toContain("source: '/product-modes'");
-    expect(config).toContain("destination: '/docs/product-modes'");
-  });
 });

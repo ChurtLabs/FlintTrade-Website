@@ -1,6 +1,19 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "sh scripts/vercel-build.sh",
-  "installCommand": "sh scripts/vercel-install.sh",
-  "framework": "nextjs"
+  "framework": null,
+  "installCommand": "true",
+  "buildCommand": "true",
+  "outputDirectory": "vercel-forward",
+  "redirects": [
+    {
+      "source": "/(.+\\.ps1)",
+      "destination": "https://flinttrade.churtlabs.workers.dev/$1",
+      "statusCode": 302
+    },
+    {
+      "source": "/(.*)",
+      "destination": "https://flinttrade.churtlabs.workers.dev/$1",
+      "permanent": true
+    }
+  ]
 }

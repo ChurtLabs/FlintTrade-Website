@@ -24,8 +24,8 @@ in `.flinttrade/`, which git ignores. Everything above reads from there.
 ### Choosing the FlintTrade ref
 
 `FLINTTRADE_REF` picks the ref: a branch, a tag or a full commit SHA. It
-defaults to `main`. Set it in the Vercel project, in CI or in your shell to
-build against a pinned FlintTrade commit.
+defaults to `main`. Set it in CI or in your shell to build against a pinned
+FlintTrade commit.
 
 The commit that was actually fetched is recorded at build time. Links from the
 docs into FlintTrade, and the `/install.sh` family of redirects, point at that
@@ -46,11 +46,11 @@ registry. The scripts run the pnpm release pinned in `package.json`
 The pinned pnpm refuses to run under any other pnpm version.
 
 ```bash
-sh scripts/vercel-install.sh
-sh scripts/vercel-pnpm.sh run dev
+sh scripts/site-install.sh
+sh scripts/site-pnpm.sh run dev
 ```
 
-`scripts/vercel-install.sh` does three things:
+`scripts/site-install.sh` does three things:
 
 1. fetches FlintTrade at `FLINTTRADE_REF` into `.flinttrade/`
 2. installs the site's dependencies from `pnpm-lock.yaml` with
@@ -67,10 +67,10 @@ for docs-only work. The `/demo-app` routes then answer 404.
 These are the commands CI runs:
 
 ```bash
-sh scripts/vercel-install.sh
-sh scripts/vercel-pnpm.sh run typecheck
-sh scripts/vercel-pnpm.sh run test
-sh scripts/vercel-build.sh
+sh scripts/site-install.sh
+sh scripts/site-pnpm.sh run typecheck
+sh scripts/site-pnpm.sh run test
+sh scripts/site-build.sh
 ```
 
 Run one command per line. On Windows, run them from Git Bash or WSL.
@@ -80,60 +80,59 @@ copy) from `.flinttrade/`, so run the install first.
 
 ## Deployment
 
-### Vercel
+The site runs on Cloudflare Workers, on the free plan. `next build` writes every
+page into `out/` ahead of time and Cloudflare serves those files.
+`wrangler.jsonc` describes the one Worker, `flinttrade`:
 
-`vercel.json` sets the install command (`sh scripts/vercel-install.sh`), the
-build command (`sh scripts/vercel-build.sh`) and the `nextjs` framework. The
-project's root directory is the repository root.
+- **Pages, scripts, images:** files in `out/`. `scripts/finish-static-site.mts`
+  runs after the build. It writes `_headers` and `_redirects`, gives each page
+  the list of its own inline scripts for the content security policy, and stops
+  the build when a file would not fit the free plan.
+- **`/api/*`:** `src/worker/`. The docs MCP, the desktop release lookup and the
+  policy violation reports.
+- **`/demo-app/*`:** the terminal demo. The Worker opens its page for every
+  address inside it.
+- **Search:** the build writes `search-index.json` and the browser searches it.
 
-### Hostinger / VPS Node hosting
-
-This is a Next.js app, not a static export. Shared PHP-only Hostinger hosting
-cannot serve it. Use a VPS (or any generic Node host) that can run
-`next start`.
-
-Requirements:
-
-- Node.js >= 22.23.4
-- git, and network access to GitHub during the install
-- a clone of this repository
-
-Build and run from the repository root:
+To see the built site as Cloudflare serves it:
 
 ```bash
-sh scripts/vercel-install.sh
-sh scripts/vercel-build.sh
-sh scripts/vercel-pnpm.sh run start
+sh scripts/site-build.sh
+sh scripts/site-pnpm.sh run start
+node scripts/check-site.mjs http://localhost:8787
 ```
 
-`next start` honours `PORT` when the host sets it. The Vercel scripts are plain
-shell and do not need Vercel. `@vercel/speed-insights` is a no-op unless the
-process is running on Vercel.
+`next dev` serves the pages alone, without the API, the redirects or the demo.
+
+### Going online
+
+CI puts the site online from `main`: on every push, once a day, and when
+FlintTrade's docs, terminal or install scripts change (`site-deploy.yml` there
+calls this repository's workflow). It needs the Actions secret
+`CLOUDFLARE_API_TOKEN`; without it, CI builds and checks the site and stops
+there.
+
+### The site's address
+
+The address has one home: `[project] site_url` in FlintTrade's `flint.toml`.
+Pages, metadata, install commands and the MCP address all follow it. To move the
+site, run `python scripts/apply-site-url.py <new-url>` in FlintTrade and update
+the two destinations in `vercel.json` here, which forward the old
+`flinttrade.vercel.app` address. A test fails until they agree. A bought domain
+also goes into `routes` in `wrangler.jsonc`.
 
 ### Environment
+
+All of these are read at build time.
 
 | Variable | Purpose |
 | --- | --- |
 | `FLINTTRADE_REF` | FlintTrade branch, tag or full commit SHA to build from. Defaults to `main`. Read by the install step. |
 | `FLINTTRADE_REPO_ROOT` | Optional path to another FlintTrade checkout, used instead of `.flinttrade/` by the content generator, the demo build and the tests. |
 | `FLINTTRADE_SKIP_DEMO` | Set to `1` to skip installing and building the terminal demo. |
-| `FLINTTRADE_SITE_URL` | Public https origin for metadata, install one-liners, and the hosted MCP snippet. Also allow-lists that host on incoming requests. No trailing slash. |
-| `NEXT_PUBLIC_SITE_URL` | Accepted alias for the same origin if `FLINTTRADE_SITE_URL` is unset. |
-| `FLINTTRADE_SITE_ORIGINS` | Optional comma-separated extra https origins to trust on the request Host and on `/api/csp-report` `Origin` (for example apex and `www` during a cutover). Allow-list only. It is not the fallback origin. |
-| `FLINTTRADE_SITE_SOURCE_SHA` | Optional 40-character FlintTrade commit SHA for `/web-install.sh` and sibling redirect routes, and for links into FlintTrade. Without it, the commit of the fetched FlintTrade checkout is used. With neither, those routes answer 503. |
-| `FLINTTRADE_SITE_ORIGIN` | Optional extra CSP-report `Origin`. Still accepted when `FLINTTRADE_SITE_URL` is set. Reports are also accepted from loopback, the canonical host, `VERCEL_URL`, and every origin on the configured allow-list. |
-
-Set `FLINTTRADE_SITE_URL` to the custom domain on Hostinger. That host is then
-trusted on the request, so MCP and install snippets use it. Add any extra
-hostnames (`www`, a temporary Vercel alias) to `FLINTTRADE_SITE_ORIGINS`.
-Without those variables, an unknown Host falls back to the current Vercel
-production origin. Loopback request hosts are trusted during local `next dev`.
-
-### Docs MCP
-
-`/api/mcp` is a Node route. It will not work on static-only shared hosting.
-Keep this app on a Node server if contributors should use the hosted MCP
-endpoint.
+| `FLINTTRADE_SITE_URL` | Print this https origin on the pages instead of `flint.toml`'s `site_url`, to try an address before switching to it. |
+| `FLINTTRADE_SITE_SOURCE_SHA` | Optional 40-character FlintTrade commit SHA for the `/install.sh` family of redirects and for links into FlintTrade. Defaults to the commit of the fetched checkout. |
+| `GITHUB_TOKEN` | Optional. Lifts GitHub's anonymous limit when the build looks up releases for `/download`. |
 
 ## Contributing
 

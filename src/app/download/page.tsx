@@ -6,18 +6,17 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import {
   DEFAULT_DESKTOP_RELEASE,
-  GITHUB_RELEASES_URL,
   assetForPlatform,
   formatBytes,
   platformLabel,
   releaseChannelLabel,
   type DesktopReleaseAsset,
   type DesktopReleaseManifest,
-  type GitHubRelease,
   selectDesktopRelease,
 } from '@/lib/desktop-release';
+import { fetchGitHubReleases } from '@/lib/github-releases';
 import { siteSourceSha } from '@/lib/install-script-routes';
-import { resolveSiteOrigin } from '@/lib/site-origin';
+import { SITE_ORIGIN } from '@/lib/site-origin';
 import {
   WEB_INSTALLER_WORKS,
   desktopInstallCommands,
@@ -25,8 +24,6 @@ import {
   uninstallCommands,
   webInstallCommands,
 } from '@/lib/web-install-commands';
-
-export const revalidate = 300;
 
 export const metadata = {
   title: 'Download',
@@ -57,9 +54,6 @@ const repoDirectCommands = [
     needs: `Run in a normal (non-Administrator) PowerShell window.${repoDirectSwapNote}`,
   },
 ] as const;
-
-// Canonical fallback https://flinttrade.vercel.app is applied by the
-// origin-aware command helpers when FLINTTRADE_SITE_URL is unset.
 
 const guarantees = [
   {
@@ -112,23 +106,11 @@ interface DesktopReleaseLookup {
 }
 
 async function releaseForDownloadPage(): Promise<DesktopReleaseLookup> {
-  try {
-    const response = await fetch(GITHUB_RELEASES_URL, {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'User-Agent': 'flinttrade-website/download-page',
-      },
-      next: { revalidate: 300 },
-    });
-    if (!response.ok) return { manifest: DEFAULT_DESKTOP_RELEASE, lookupFailed: true };
-    const releases = (await response.json()) as GitHubRelease[];
-    return {
-      manifest: selectDesktopRelease(releases, { channel: 'beta' }) ?? DEFAULT_DESKTOP_RELEASE,
-      lookupFailed: false,
-    };
-  } catch {
-    return { manifest: DEFAULT_DESKTOP_RELEASE, lookupFailed: true };
-  }
+  const releases = await fetchGitHubReleases('download-page');
+  return {
+    manifest: (releases && selectDesktopRelease(releases, { channel: 'beta' })) ?? DEFAULT_DESKTOP_RELEASE,
+    lookupFailed: releases === null,
+  };
 }
 
 /**
@@ -193,7 +175,7 @@ export default async function DownloadPage() {
   const primaryDownloads = primaryDownloadsFor(manifest);
   const releaseChannel = releaseChannelLabel(manifest);
   const sourceSha = siteSourceSha();
-  const origin = await resolveSiteOrigin();
+  const origin = SITE_ORIGIN;
   const WEB_INSTALL_COMMANDS = webInstallCommands(origin);
   const uninstallCommandList = uninstallCommands(origin);
   const platforms = desktopInstallCommands(origin);

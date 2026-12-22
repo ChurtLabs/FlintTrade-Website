@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
-import { GET as routeGet } from '../../app/api/mcp/route';
+import { GET as routeGet } from '../../worker/mcp';
 import { APP_VERSION } from '../version';
 import {
   assertDocsMcpSafety,

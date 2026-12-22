@@ -6,7 +6,7 @@
 # monorepo. Only the entries that apply to the site's own dependency tree were
 # kept. The terminal demo is installed separately inside the fetched FlintTrade
 # checkout, against FlintTrade's own lockfile and settings (see
-# scripts/vercel-install.sh).
+# scripts/site-install.sh).
 strictPeerDependencies: true
 autoInstallPeers: false
 saveExact: true
@@ -15,7 +15,7 @@ verifyStoreIntegrity: true
 
 # pnpm self-management stays off: a version mismatch against the
 # "packageManager" pin in package.json is an error, and pnpm never downloads or
-# switches to another release by itself. scripts/vercel-pnpm.sh runs the pinned
+# switches to another release by itself. scripts/site-pnpm.sh runs the pinned
 # release instead.
 pmOnFail: error
 
@@ -25,6 +25,9 @@ allowBuilds:
   # esbuild ships its platform binary as an optional dependency; the postinstall
   # re-validates it. Required by vite, vitest and tsx.
   esbuild: true
+  # The Workers runtime wrangler tests and previews the site with. Its
+  # postinstall only checks that the platform binary runs.
+  workerd: true
 
 # Security overrides that match packages in the site's tree. Re-check the
 # lockfile's `overrides:` header after touching anything below.

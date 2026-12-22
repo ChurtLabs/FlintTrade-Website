@@ -1,7 +1,4 @@
-import { NextResponse } from "next/server";
-
 import { logger } from "@/lib/logger";
-import { isAllowedSiteOrigin, processEnvSiteHints } from "@/lib/site-origin";
 
 const MAX_REPORT_BYTES = 4 * 1024; // 4 KB upper bound
 
@@ -43,14 +40,14 @@ export async function POST(req: Request) {
   // 1) Authenticate via Origin — CSP reports come from the same-origin browser. Reject
   //    cross-origin posts to prevent external pollution of the violation log (H9).
   const origin = req.headers.get("origin");
-  if (origin && !isAllowedSiteOrigin(origin, processEnvSiteHints())) {
-    return NextResponse.json({ ok: false, reason: "origin-mismatch" }, { status: 403 });
+  if (origin && origin !== new URL(req.url).origin) {
+    return Response.json({ ok: false, reason: "origin-mismatch" }, { status: 403 });
   }
 
   // 2) Reject oversized payloads BEFORE parse to bound memory + log spam.
   const contentLength = Number(req.headers.get("content-length") ?? "0");
   if (contentLength > MAX_REPORT_BYTES) {
-    return NextResponse.json({ ok: false, reason: "too-large" }, { status: 413 });
+    return Response.json({ ok: false, reason: "too-large" }, { status: 413 });
   }
 
   // 3) Parse + validate shape. Reject silently on failure.
@@ -58,15 +55,15 @@ export async function POST(req: Request) {
   try {
     const text = await req.text();
     if (text.length > MAX_REPORT_BYTES) {
-      return NextResponse.json({ ok: false, reason: "too-large" }, { status: 413 });
+      return Response.json({ ok: false, reason: "too-large" }, { status: 413 });
     }
     body = JSON.parse(text);
   } catch {
-    return NextResponse.json({ ok: false, reason: "invalid-json" }, { status: 400 });
+    return Response.json({ ok: false, reason: "invalid-json" }, { status: 400 });
   }
 
   if (!body || typeof body !== "object" || !("csp-report" in body)) {
-    return NextResponse.json({ ok: false, reason: "invalid-shape" }, { status: 400 });
+    return Response.json({ ok: false, reason: "invalid-shape" }, { status: 400 });
   }
 
   const report = body["csp-report"] ?? {};
@@ -88,5 +85,5 @@ export async function POST(req: Request) {
   // 5) Structured logger (not console.warn) so violations reach the operator's sink.
   logger.warn("csp.violation", safe);
 
-  return NextResponse.json({ ok: true });
+  return Response.json({ ok: true });
 }

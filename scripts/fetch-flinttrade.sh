@@ -7,7 +7,7 @@
 # the site, and everything else reads from there.
 #
 # FLINTTRADE_REF picks the ref: a branch, a tag or a full commit SHA. It
-# defaults to main. Set it in the Vercel project (or the shell) to build against
+# defaults to main. Set it in CI or in the shell to build against
 # a pinned commit instead.
 #
 # If .flinttrade is a symbolic link, it is left alone. That is the way to work

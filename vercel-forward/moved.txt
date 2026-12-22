@@ -1,0 +1,1 @@
+FlintTrade's website has moved. vercel.json forwards every address to the new one.

@@ -45,14 +45,14 @@ export function assertDocsMcpSafety(): void {
 export const SITE_REPOSITORY = 'FlintTrade-Website';
 export const SITE_REPOSITORY_URL = 'https://github.com/ChurtLabs/FlintTrade-Website';
 
-const SITE_TYPECHECK_COMMAND = 'sh scripts/vercel-pnpm.sh run typecheck';
-const SITE_BUILD_COMMAND = 'sh scripts/vercel-build.sh';
+const SITE_TYPECHECK_COMMAND = 'sh scripts/site-pnpm.sh run typecheck';
+const SITE_BUILD_COMMAND = 'sh scripts/site-build.sh';
 
 /** The website's own checks, as its CI runs them, from the root of a clone. */
 const SITE_CHECK_COMMANDS = [
-  'sh scripts/vercel-install.sh',
+  'sh scripts/site-install.sh',
   SITE_TYPECHECK_COMMAND,
-  'sh scripts/vercel-pnpm.sh run test',
+  'sh scripts/site-pnpm.sh run test',
   SITE_BUILD_COMMAND,
 ] as const;
 

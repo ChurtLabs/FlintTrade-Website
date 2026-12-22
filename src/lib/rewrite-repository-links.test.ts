@@ -3,8 +3,6 @@ import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { githubUrlForDocsSlug } from './repo-source-links';
-
 import { REPO_URL } from '@flinttrade/design-system/repository';
 
 import { flinttradeLinkRef, flinttradeRoot } from '../../scripts/flinttrade-source.mjs';
@@ -69,32 +67,6 @@ describe('generated docs content', () => {
   });
 });
 
-describe('githubUrlForDocsSlug', () => {
-  const links = {
-    'scripts/install': `${REPO_URL}/tree/main/scripts/install`,
-    'packaging/desktop_backend.py':
-      `${REPO_URL}/blob/main/packaging/desktop_backend.py`,
-    '.github/workflows/desktop-release.yml':
-      `${REPO_URL}/blob/main/.github/workflows/desktop-release.yml`,
-  };
-
-  it('redirects the leftover /docs/<repo-path> slugs to GitHub', () => {
-    expect(githubUrlForDocsSlug(['scripts', 'install'], links)).toBe(links['scripts/install']);
-    expect(githubUrlForDocsSlug(['packaging', 'desktop_backend.py'], links)).toBe(
-      links['packaging/desktop_backend.py'],
-    );
-    expect(githubUrlForDocsSlug(['.github', 'workflows', 'desktop-release.yml'], links)).toBe(
-      links['.github/workflows/desktop-release.yml'],
-    );
-  });
-
-  it('returns null for unknown docs slugs', () => {
-    expect(githubUrlForDocsSlug(['no-such-page'], links)).toBeNull();
-    expect(githubUrlForDocsSlug(undefined, links)).toBeNull();
-    expect(githubUrlForDocsSlug([], links)).toBeNull();
-  });
-});
-
 describe('site generator wiring', () => {
   it('hooks the filesystem-backed rewriter from generate-content', () => {
     const generator = readFileSync(join(SITE_ROOT, 'scripts/generate-content.mjs'), 'utf8');
@@ -102,13 +74,6 @@ describe('site generator wiring', () => {
     expect(generator).toContain('rewriteMarkdownRepositoryLinks');
     expect(generator).toContain('repo-source-links.json');
     expect(generator).toContain('flinttradeLinkRef');
-  });
-
-  it('redirects leftover /docs/<repo-path> requests from the docs page', () => {
-    const page = readFileSync(join(SITE_ROOT, 'src/app/docs/[[...slug]]/page.tsx'), 'utf8');
-    expect(page).toContain('githubUrlForDocsSlug');
-    expect(page).toContain('repo-source-links.json');
-    expect(page).toContain('redirect(githubUrl)');
   });
 
   it('includes the rewriter unit tests in the site Vitest config', () => {

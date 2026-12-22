@@ -5,11 +5,10 @@
  * release-gated Electron shell installers. Both the homepage and /download
  * render this single source so their commands cannot drift.
  *
- * Commands are origin-aware so a Hostinger / custom-domain deploy can set
- * FLINTTRADE_SITE_URL without a code edit. The default argument is the
- * canonical public origin so flint.toml's site-URL rewrite still has a
- * literal to update.
+ * The commands name the site's own address, which comes from FlintTrade's
+ * flint.toml (see site-origin.ts).
  */
+import { SITE_ORIGIN } from './site-origin';
 
 /**
  * Whether the one-line web installer works on FlintTrade main.
@@ -31,13 +30,11 @@ export const sourceInstallCommands = [
   'python scripts/ft.py start',
 ] as const;
 
-const DEFAULT_SITE_ORIGIN = 'https://flinttrade.vercel.app';
-
 function originBase(origin: string): string {
   return origin.replace(/\/$/, '');
 }
 
-export function webInstallCommands(origin: string = DEFAULT_SITE_ORIGIN) {
+export function webInstallCommands(origin: string = SITE_ORIGIN) {
   const base = originBase(origin);
   return [
     {
@@ -55,7 +52,7 @@ export function webInstallCommands(origin: string = DEFAULT_SITE_ORIGIN) {
   ] as const;
 }
 
-export function uninstallCommands(origin: string = DEFAULT_SITE_ORIGIN) {
+export function uninstallCommands(origin: string = SITE_ORIGIN) {
   const base = originBase(origin);
   return [
     {
@@ -77,7 +74,7 @@ export function uninstallCommands(origin: string = DEFAULT_SITE_ORIGIN) {
   ] as const;
 }
 
-export function desktopInstallCommands(origin: string = DEFAULT_SITE_ORIGIN) {
+export function desktopInstallCommands(origin: string = SITE_ORIGIN) {
   const base = originBase(origin);
   return [
     {

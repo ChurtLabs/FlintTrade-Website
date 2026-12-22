@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { DOCS_MCP_PROMPT_NAMES, DOCS_MCP_TOOL_NAMES } from '@/lib/mcp/capabilities';
-import { hostedMcpUrl, resolveSiteOrigin } from '@/lib/site-origin';
+import { SITE_ORIGIN, hostedMcpUrl } from '@/lib/site-origin';
 
 const resources = [
   'flinttrade://docs/index',
@@ -20,8 +20,8 @@ export const metadata = {
   description: 'Read-only MCP server for FlintTrade docs, package orientation, and contribution workflows.',
 };
 
-export default async function McpPage() {
-  const mcpUrl = hostedMcpUrl(await resolveSiteOrigin());
+export default function McpPage() {
+  const mcpUrl = hostedMcpUrl(SITE_ORIGIN);
 
   return (
     <main className="site-shell">

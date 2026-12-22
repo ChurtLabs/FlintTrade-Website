@@ -13,6 +13,7 @@ import DownloadPage from '../app/download/page';
 vi.mock('@/generated/flinttrade-source.json', () => ({ default: { sha: null } }));
 import { DEFAULT_DESKTOP_RELEASE } from './desktop-release';
 import { FIXTURE_GITHUB_RELEASE } from './desktop-release.fixtures';
+import { SITE_ORIGIN } from './site-origin';
 
 function siteSource(path: string): string {
   return readFileSync(resolve(process.cwd(), path), 'utf8');
@@ -40,7 +41,7 @@ describe('Electron source-bootstrap website copy', () => {
     expect(home).toContain('Run it from source');
     expect(home).toContain('WEB_INSTALL_COMMANDS');
     expect(download).toContain('WEB_INSTALL_COMMANDS');
-    expect(webInstallCommands).toContain('https://flinttrade.vercel.app');
+    expect(webInstallCommands).toContain('SITE_ORIGIN');
     expect(webInstallCommands).toContain('export function webInstallCommands');
     expect(webInstallCommands).toContain('web-install.sh | bash');
     expect(webInstallCommands).toContain('web-install.ps1 | iex');
@@ -99,13 +100,13 @@ describe('Electron source-bootstrap website copy', () => {
  * shell one-liner. Anything matching these must stay release-gated.
  */
 const DESKTOP_INSTALL_COMMANDS = [
-  'curl -fsSL https://flinttrade.vercel.app/install.sh | bash',
-  'irm https://flinttrade.vercel.app/install.ps1 | iex',
+  `curl -fsSL ${SITE_ORIGIN}/install.sh | bash`,
+  `irm ${SITE_ORIGIN}/install.ps1 | iex`,
 ] as const;
 
 const WEB_INSTALL_COMMANDS = [
-  'curl -fsSL https://flinttrade.vercel.app/web-install.sh | bash',
-  'irm https://flinttrade.vercel.app/web-install.ps1 | iex',
+  `curl -fsSL ${SITE_ORIGIN}/web-install.sh | bash`,
+  `irm ${SITE_ORIGIN}/web-install.ps1 | iex`,
 ] as const;
 
 import { WEB_INSTALLER_WORKS, sourceInstallCommands } from './web-install-commands';
@@ -156,8 +157,8 @@ describe('Electron installer availability copy', () => {
     expect(html).toContain('Run it from source');
     expectWebInstall(html);
     expect(html).toContain('Uninstall');
-    expect(html).toContain('curl -fsSL https://flinttrade.vercel.app/uninstall.sh | bash');
-    expect(html).toContain('irm https://flinttrade.vercel.app/uninstall.ps1 | iex');
+    expect(html).toContain(`curl -fsSL ${SITE_ORIGIN}/uninstall.sh | bash`);
+    expect(html).toContain(`irm ${SITE_ORIGIN}/uninstall.ps1 | iex`);
   });
 
   it('separates an unreachable release feed from a genuinely unpublished installer', async () => {
@@ -188,7 +189,7 @@ describe('Electron installer availability copy', () => {
 
     expect(html).not.toContain('Electron installer release pending');
     expect(html).toContain('One-command install');
-    expect(html).toContain('curl -fsSL https://flinttrade.vercel.app/install.sh | bash');
+    expect(html).toContain(`curl -fsSL ${SITE_ORIGIN}/install.sh | bash`);
     expect(html).toContain(FIXTURE_GITHUB_RELEASE.tag_name);
     expect(html).toContain('SHA256SUMS.txt');
     expect(html).toContain('does not perform that check for you');
