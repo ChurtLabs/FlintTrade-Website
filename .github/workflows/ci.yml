@@ -110,6 +110,14 @@ jobs:
             exit 0
           fi
           pnpm exec wrangler deploy
-          # A new version takes a few seconds to reach every Cloudflare location.
-          sleep 10
-          node scripts/check-site.mjs "$(node -p "require('./src/generated/site.json').origin")"
+          # Cloudflare's machines take up the new version one by one, and until they
+          # all have it some answers still come from the last one. Ask again until
+          # every answer is the new version's.
+          origin="$(node -p "require('./src/generated/site.json').origin")"
+          for attempt in 1 2 3 4 5 6 7 8; do
+            sleep 15
+            if node scripts/check-site.mjs "$origin"; then exit 0; fi
+            echo "Attempt $attempt: not every answer comes from the new version yet."
+          done
+          echo "::error::The site is online, but the live check still fails after two minutes."
+          exit 1
