@@ -1,7 +1,7 @@
 // Minimal structured server-side logger for the site app.
 //
 // Emits a single-line JSON record so violations land in the operator's log sink
-// (stdout → GlitchTip/Vercel logs, per X9) rather than as free-form console text. Used by
+// (stdout → the Worker's logs on Cloudflare) rather than as free-form console text. Used by
 // the hardened /api/csp-report endpoint (§9.4.4) which must NOT use bare console.warn.
 
 type Fields = Record<string, unknown>;

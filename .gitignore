@@ -1,6 +1,8 @@
 # FlintTrade checkout fetched by scripts/fetch-flinttrade.sh.
 .flinttrade
 .next/
+out/
+.wrangler/
 .source/
 .content-generation.lock/
 node_modules/

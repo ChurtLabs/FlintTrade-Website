@@ -103,8 +103,8 @@ npm run typecheck`}</pre>
             </header>
             <pre>{`git clone https://github.com/ChurtLabs/FlintTrade-Website.git
 cd FlintTrade-Website
-sh scripts/vercel-install.sh
-sh scripts/vercel-build.sh`}</pre>
+sh scripts/site-install.sh
+sh scripts/site-build.sh`}</pre>
             <p className="code-panel-note">
               This site lives in its own repository and builds from a FlintTrade checkout. To see a
               docs change before it merges, make <span className="font-mono">.flinttrade</span> a

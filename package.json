@@ -11,8 +11,9 @@
     "predev": "npm run generate:content",
     "dev": "next dev --port 3000",
     "prebuild": "npm run generate:content && npm run generate:demo",
-    "build": "next build --webpack && node scripts/audit-scroll-world-bundle.mjs",
-    "start": "next start",
+    "build": "next build --webpack && node scripts/audit-scroll-world-bundle.mjs && tsx scripts/finish-static-site.mts",
+    "start": "wrangler dev",
+    "deploy": "wrangler deploy",
     "pretypecheck": "npm run generate:content",
     "typecheck": "tsc --noEmit",
     "pretest": "npm run generate:content",
@@ -24,7 +25,6 @@
   "dependencies": {
     "@flinttrade/design-system": "link:.flinttrade/packages/core/design-system",
     "@modelcontextprotocol/server": "2.4.0",
-    "@vercel/speed-insights": "2.1.1",
     "fumadocs-core": "16.17.1",
     "fumadocs-mdx": "15.4.7",
     "fumadocs-ui": "16.17.1",
@@ -51,6 +51,7 @@
     "tsx": "4.23.15",
     "typescript": "7.0.2",
     "vite": "8.4.1",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "wrangler": "4.176.0"
   }
 }

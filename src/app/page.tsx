@@ -8,7 +8,7 @@ import SiteScrollWorld from '@/components/site-scroll-world';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { listPackages } from '@/lib/mcp/capabilities';
-import { hostedMcpUrl, resolveSiteOrigin } from '@/lib/site-origin';
+import { SITE_ORIGIN, hostedMcpUrl } from '@/lib/site-origin';
 import { APP_VERSION_TAG } from '@/lib/version';
 import { WEB_INSTALLER_WORKS, sourceInstallCommands, webInstallCommands } from '@/lib/web-install-commands';
 
@@ -62,9 +62,9 @@ const welcomeFeatures = [
 // Eight debris particles; offsets/delays are nth-child CSS in globals.css.
 const impactDebris = Array.from({ length: 8 }, (_, i) => i);
 
-export default async function HomePage() {
+export default function HomePage() {
   const packages = listPackages().slice(0, 8);
-  const origin = await resolveSiteOrigin();
+  const origin = SITE_ORIGIN;
   const mcpUrl = hostedMcpUrl(origin);
   const WEB_INSTALL_COMMANDS = webInstallCommands(origin);
 
@@ -126,6 +126,7 @@ export default async function HomePage() {
             <Link
               className="button secondary"
               href="/demo-app/welcome"
+              prefetch={false}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Open Demo (example data) in a new window"

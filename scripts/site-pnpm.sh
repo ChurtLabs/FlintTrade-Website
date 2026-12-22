@@ -1,21 +1,18 @@
 #!/bin/sh
-# Run the pnpm release a project pins, rather than the one Vercel's image ships.
+# Run the pnpm release a project pins, rather than whichever one is installed.
 #
-# Usage: vercel-pnpm.sh [--project DIR] <pnpm arguments>
+# Usage: site-pnpm.sh [--project DIR] <pnpm arguments>
 #
 # Without --project, pnpm runs in the site root against the site's own pin. With
-# --project, it runs in DIR against DIR's pin; vercel-install.sh uses that for
+# --project, it runs in DIR against DIR's pin; site-install.sh uses that for
 # the FlintTrade checkout, whose pin is FlintTrade's to choose.
 #
-# Vercel's build image carries its own pnpm and does not honour the
-# package.json `packageManager` pin, because Corepack is not enabled there. pnpm
-# will not fetch its own pin either: pnpm-workspace.yaml sets `pmOnFail: error`
-# deliberately, which turns the resulting mismatch into a hard error. The image's
-# pnpm therefore refuses to run at all — which is the correct outcome, since the
-# alternative is a lockfile resolved by a version it was never written for.
+# pnpm will not fetch its own pin: pnpm-workspace.yaml sets `pmOnFail: error`
+# deliberately, so another release refuses to run instead of resolving a
+# lockfile it was never written for.
 #
 # `npx --package` installs the requested spec and puts *its* bin directory first
-# on PATH, so the pinned pnpm shadows the image's. The pin keeps a single home in
+# on PATH, so the pinned pnpm shadows any other. The pin keeps a single home in
 # package.json; nothing here writes the version down a second time.
 #
 # The `+sha512...` suffix has to be stripped, because `pnpm@<version>+sha512...`
@@ -23,10 +20,6 @@
 # this lane is version-exact but no longer integrity-pinned: Corepack was the only
 # thing that ever verified that digest, and this repository is deliberately
 # Corepack-free. npm's own registry integrity still applies.
-#
-# This lives in a script rather than inline in vercel.json because Vercel caps
-# buildCommand and installCommand at 256 characters, and the derivation does not
-# fit.
 set -eu
 
 project=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)

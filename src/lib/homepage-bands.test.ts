@@ -63,8 +63,8 @@ describe('product-led homepage with the preserved signature', () => {
     expect(pageSource).not.toContain('manual orders, automation, and AI-assisted workflows');
     expect(pageSource).toContain('href="/docs/desktop"');
     expect(pageSource).toContain('hostedMcpUrl');
-    expect(pageSource).toContain('resolveSiteOrigin');
-    expect(pageSource).toContain('export default async function HomePage');
+    expect(pageSource).toContain('SITE_ORIGIN');
+    expect(pageSource).toContain('export default function HomePage');
     expect(pageSource).not.toContain('The install script downloads and verifies');
     expect(pageSource).not.toContain('One native app for macOS, Windows, and Linux');
     expect(pageSource).not.toContain('desktopInstallOptions');

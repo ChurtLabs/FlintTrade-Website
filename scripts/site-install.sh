@@ -1,5 +1,5 @@
 #!/bin/sh
-# Vercel's installCommand for the site. CI runs it too.
+# Install everything the site is built from. CI runs this too.
 #
 # 1. Fetch FlintTrade at FLINTTRADE_REF (default main) into .flinttrade/.
 # 2. Install the site's own dependencies from its frozen lockfile. The
@@ -18,13 +18,13 @@ here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 # "Permission denied".
 sh "$here/fetch-flinttrade.sh"
 
-sh "$here/vercel-pnpm.sh" install --frozen-lockfile --reporter=append-only
+sh "$here/site-pnpm.sh" install --frozen-lockfile --reporter=append-only
 
 if [ "${FLINTTRADE_SKIP_DEMO:-}" = 1 ]; then
-	echo "[vercel-install] FLINTTRADE_SKIP_DEMO=1; not installing the terminal demo."
+	echo "[site-install] FLINTTRADE_SKIP_DEMO=1; not installing the terminal demo."
 	exit 0
 fi
 
-exec sh "$here/vercel-pnpm.sh" --project "$here/../.flinttrade" \
+exec sh "$here/site-pnpm.sh" --project "$here/../.flinttrade" \
 	install --frozen-lockfile --filter @flinttrade/terminal --filter @flinttrade/design-system \
 	--reporter=append-only

@@ -45,14 +45,14 @@ export function assertDocsMcpSafety(): void {
 export const SITE_REPOSITORY = 'FlintTrade-Website';
 export const SITE_REPOSITORY_URL = 'https://github.com/ChurtLabs/FlintTrade-Website';
 
-const SITE_TYPECHECK_COMMAND = 'sh scripts/vercel-pnpm.sh run typecheck';
-const SITE_BUILD_COMMAND = 'sh scripts/vercel-build.sh';
+const SITE_TYPECHECK_COMMAND = 'sh scripts/site-pnpm.sh run typecheck';
+const SITE_BUILD_COMMAND = 'sh scripts/site-build.sh';
 
 /** The website's own checks, as its CI runs them, from the root of a clone. */
 const SITE_CHECK_COMMANDS = [
-  'sh scripts/vercel-install.sh',
+  'sh scripts/site-install.sh',
   SITE_TYPECHECK_COMMAND,
-  'sh scripts/vercel-pnpm.sh run test',
+  'sh scripts/site-pnpm.sh run test',
   SITE_BUILD_COMMAND,
 ] as const;
 
@@ -79,14 +79,32 @@ function findPackageForPath(cleanPath: string): PackageEntry | undefined {
 }
 
 function snippet(content: string, queryTokens: string[]): string[] {
-  const lines = content.split('\n').map((line) => line.trim()).filter(Boolean);
-  const matches = lines.filter((line) => {
+  const matches: string[] = [];
+  for (const raw of content.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
     const lower = normalise(line);
-    return queryTokens.some((token) => lower.includes(token));
-  });
-
-  return matches.slice(0, 3).map((line) => line.slice(0, 220));
+    if (!queryTokens.some((token) => lower.includes(token))) continue;
+    matches.push(line.slice(0, 220));
+    if (matches.length === 3) break;
+  }
+  return matches;
 }
+
+/**
+ * Every document's text, ready to search. Built once when the module loads:
+ * the free Cloudflare plan gives a request 10 ms of processor time, and
+ * normalising all documents alone takes longer than that.
+ */
+const searchable = docsAndPackages.map((entry) => ({
+  entry,
+  area: normalise(entryArea(entry)),
+  title: normalise(entry.title),
+  description: normalise(entry.description),
+  headings: normalise(entry.headings.map((heading) => heading.title).join(' ')),
+  source: normalise(entry.sourcePath),
+  content: normalise(entry.content),
+}));
 
 export function searchDocs(query: string, area?: string): SearchResult[] {
   const queryTokens = tokens(query);
@@ -94,15 +112,9 @@ export function searchDocs(query: string, area?: string): SearchResult[] {
 
   if (queryTokens.length === 0) return [];
 
-  return docsAndPackages
-    .filter((entry) => !areaFilter || normalise(entryArea(entry)).includes(areaFilter))
-    .map((entry) => {
-      const title = normalise(entry.title);
-      const description = normalise(entry.description);
-      const headings = normalise(entry.headings.map((heading) => heading.title).join(' '));
-      const source = normalise(entry.sourcePath);
-      const content = normalise(entry.content);
-
+  return searchable
+    .filter(({ area: entryAreaText }) => !areaFilter || entryAreaText.includes(areaFilter))
+    .map(({ entry, title, description, headings, source, content }) => {
       const score = queryTokens.reduce((total, token) => {
         let next = total;
         if (title.includes(token)) next += 12;
@@ -113,20 +125,21 @@ export function searchDocs(query: string, area?: string): SearchResult[] {
         return next;
       }, 0);
 
-      return {
-        slug: entry.slug,
-        title: entry.title,
-        description: entry.description,
-        area: entryArea(entry),
-        sourcePath: entry.sourcePath,
-        url: entry.url,
-        score,
-        highlights: snippet(entry.content, queryTokens),
-      };
+      return { entry, score };
     })
     .filter((result) => result.score > 0)
-    .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title))
-    .slice(0, 8);
+    .sort((a, b) => b.score - a.score || a.entry.title.localeCompare(b.entry.title))
+    .slice(0, 8)
+    .map(({ entry, score }) => ({
+      slug: entry.slug,
+      title: entry.title,
+      description: entry.description,
+      area: entryArea(entry),
+      sourcePath: entry.sourcePath,
+      url: entry.url,
+      score,
+      highlights: snippet(entry.content, queryTokens),
+    }));
 }
 
 export function getDoc(slug: string): DocEntry | PackageEntry | undefined {

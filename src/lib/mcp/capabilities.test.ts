@@ -191,10 +191,10 @@ describe('MCP capabilities', () => {
     const recommendation = recommendTests(['FlintTrade-Website/src/app/mcp/page.tsx']);
 
     expect(recommendation.commands).toEqual([
-      'sh scripts/vercel-install.sh',
-      'sh scripts/vercel-pnpm.sh run typecheck',
-      'sh scripts/vercel-pnpm.sh run test',
-      'sh scripts/vercel-build.sh',
+      'sh scripts/site-install.sh',
+      'sh scripts/site-pnpm.sh run typecheck',
+      'sh scripts/site-pnpm.sh run test',
+      'sh scripts/site-build.sh',
     ]);
     expect(recommendation.reason).toContain('FlintTrade-Website');
     expect(recommendation.commands.join(' ')).not.toContain('@flinttrade/site');

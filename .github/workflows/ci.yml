@@ -17,6 +17,24 @@ on:
         description: FlintTrade branch, tag or full commit SHA to build against
         required: false
         default: main
+      site-url:
+        description: Print this address on the pages instead of flint.toml's site_url
+        required: false
+        default: ''
+      deploy:
+        description: Put the result online on Cloudflare
+        type: boolean
+        default: false
+  # FlintTrade's site-deploy.yml calls this when the docs, the terminal or the
+  # install scripts change there.
+  workflow_call:
+    inputs:
+      deploy:
+        type: boolean
+        default: false
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: false
 
 # Cancel earlier in-flight pull request runs when a new commit lands on the
 # same branch. Pushes to main queue instead, so every commit keeps a result.
@@ -30,9 +48,12 @@ permissions:
   contents: read
 
 env:
+  # Pushes to main and the daily run go online.
+  DEPLOY: ${{ inputs.deploy || (github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch') }}
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   # Passed through the environment, never interpolated into a script.
   FLINTTRADE_REF: ${{ inputs.flinttrade-ref || 'main' }}
+  FLINTTRADE_SITE_URL: ${{ inputs.site-url }}
 
 jobs:
   site:
@@ -43,6 +64,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Named, because a run called from FlintTrade starts in that repository.
+          repository: ChurtLabs/FlintTrade-Website
+          ref: ${{ github.repository == 'ChurtLabs/FlintTrade-Website' && github.sha || 'main' }}
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -50,8 +74,42 @@ jobs:
           node-version: '22'
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-      # The same install and build scripts Vercel runs (see vercel.json).
-      - run: sh scripts/vercel-install.sh
+      - run: sh scripts/site-install.sh
+      # A docs change in FlintTrade goes online even when a copy test here needs
+      # an update; the daily run still reports it.
       - run: pnpm run typecheck
+        if: github.repository == 'ChurtLabs/FlintTrade-Website'
       - run: pnpm run test
-      - run: sh scripts/vercel-build.sh
+        if: github.repository == 'ChurtLabs/FlintTrade-Website'
+      - run: sh scripts/site-build.sh
+        env:
+          # Lifts GitHub's anonymous limit for the release lookup on /download.
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Serve the build as Cloudflare would and check every address
+        run: |
+          pnpm exec wrangler deploy --dry-run --outdir .wrangler/bundle
+          pnpm exec wrangler dev --port 8787 > wrangler-dev.log 2>&1 &
+          for _ in $(seq 60); do curl -fso /dev/null http://127.0.0.1:8787/ && break; sleep 1; done
+          node scripts/check-site.mjs http://127.0.0.1:8787 || { cat wrangler-dev.log; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: site
+          path: |
+            out
+            .wrangler/bundle
+          include-hidden-files: true
+          retention-days: 3
+      - name: Put the site online
+        if: env.DEPLOY == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::CLOUDFLARE_API_TOKEN is not set, so the site was not put online."
+            exit 0
+          fi
+          pnpm exec wrangler deploy
+          # A new version takes a few seconds to reach every Cloudflare location.
+          sleep 10
+          node scripts/check-site.mjs "$(node -p "require('./src/generated/site.json').origin")"

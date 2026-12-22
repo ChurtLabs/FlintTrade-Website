@@ -7,7 +7,7 @@
  * give the SPA its deep-route fallback.
  *
  * The terminal's dependencies are installed inside that checkout, from
- * FlintTrade's own lockfile, by scripts/vercel-install.sh.
+ * FlintTrade's own lockfile, by scripts/site-install.sh.
  *
  * Skip with FLINTTRADE_SKIP_DEMO=1 (e.g. docs-only local work).
  */
@@ -31,7 +31,7 @@ if (process.env.FLINTTRADE_SKIP_DEMO === '1') {
 if (!existsSync(join(terminalDir, 'package.json'))) {
   console.error(
     `[generate-demo] terminal package not found at ${terminalDir} — run ` +
-      'scripts/vercel-install.sh (or scripts/fetch-flinttrade.sh) first.',
+      'scripts/site-install.sh (or scripts/fetch-flinttrade.sh) first.',
   );
   process.exit(1);
 }
@@ -39,7 +39,7 @@ if (!existsSync(join(terminalDir, 'package.json'))) {
 if (!existsSync(viteJs)) {
   console.error(
     '[generate-demo] vite not installed in the FlintTrade checkout\'s packages/apps/terminal — ' +
-      'run scripts/vercel-install.sh, which installs the terminal with devDependencies ' +
+      'run scripts/site-install.sh, which installs the terminal with devDependencies ' +
       '(NODE_ENV=production installs skip them).',
   );
   process.exit(1);

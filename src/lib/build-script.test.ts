@@ -14,13 +14,12 @@ describe('site production build script', () => {
     expect(pkg.scripts?.build).toContain('--webpack');
   });
 
-  it('exposes next start for a generic Node host without requiring Vercel scripts', () => {
-    const pkg = JSON.parse(readFileSync(packageJsonPath, 'utf8')) as {
-      scripts?: Record<string, string>;
-    };
+  it('finishes the static export after Next has written it', () => {
+    const pkg = JSON.parse(readFileSync(packageJsonPath, 'utf8')) as { scripts?: Record<string, string> };
+    const config = readFileSync(path.resolve(process.cwd(), 'next.config.mjs'), 'utf8');
 
-    expect(pkg.scripts?.start).toMatch(/next start/);
-    expect(pkg.scripts?.start).not.toContain('vercel');
+    expect(config).toContain("output: 'export'");
+    expect(pkg.scripts?.build).toMatch(/next build .*&& tsx scripts\/finish-static-site\.mts$/);
   });
 
   it('declares an explicit portable turbopack.root at the site repository root', () => {

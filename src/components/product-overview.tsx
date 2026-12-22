@@ -23,7 +23,7 @@ export function ProductOverview() {
           <figcaption>Trading in the public demo with example data. Prices and results shown are not live market data or trading performance.</figcaption>
         </figure>
         <div className="product-links">
-          <Link href="/demo-app/terminal" target="_blank" rel="noopener noreferrer">
+          <Link href="/demo-app/terminal" prefetch={false} target="_blank" rel="noopener noreferrer">
             Trading demo (example data) <ExternalLink size={16} aria-hidden="true" />
           </Link>
           <Link href="/docs/user-guide">Read the user guide <ArrowRight size={16} aria-hidden="true" /></Link>
@@ -42,7 +42,7 @@ export function ProductOverview() {
             <p>AI needs a configured provider. Live execution needs explicit account permissions and qualification; opening a conversation grants neither.</p>
           </div>
           <div className="product-links">
-            <Link href="/demo-app/testing" target="_blank" rel="noopener noreferrer">
+            <Link href="/demo-app/testing" prefetch={false} target="_blank" rel="noopener noreferrer">
               Studio demo (example data) <ExternalLink size={16} aria-hidden="true" />
             </Link>
           </div>
@@ -90,7 +90,7 @@ export function ProductOverview() {
           </div>
         </dl>
         <div className="product-links">
-          <Link href="/demo-app/reports" target="_blank" rel="noopener noreferrer">
+          <Link href="/demo-app/reports" prefetch={false} target="_blank" rel="noopener noreferrer">
             Review demo (example data) <ExternalLink size={16} aria-hidden="true" />
           </Link>
         </div>

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { descriptionFromMarkdown, shouldHidePageDescription } from './docs-description.mjs';
 import { flinttradeCommit, flinttradeLinkRef, flinttradeRoot, siteRoot } from './flinttrade-source.mjs';
 
+import { siteUrl } from './site-url.mjs';
 import { repositoryBrowseUrl, rewriteMarkdownRepositoryLinks } from './rewrite-repository-links.mjs';
 
 // The FlintTrade checkout the site is built from (.flinttrade/ by default; see
@@ -179,7 +180,7 @@ const repositoryFileUrls = new Map([
 
 /**
  * Repo paths rewritten to GitHub during this generation pass (`path` → browse URL).
- * The docs catch-all uses this so leftover `/docs/<repo-path>` requests redirect
+ * The build turns these into redirects, so leftover `/docs/<repo-path>` requests go there
  * instead of 404ing as invented documentation routes.
  */
 const repoSourceLinks = new Map();
@@ -713,9 +714,9 @@ async function main() {
     { label: 'Run focused terminal build', command: 'pnpm --filter @flinttrade/terminal build' },
     { label: 'Run terminal unit tests', command: 'pnpm --filter @flinttrade/terminal exec vitest run' },
     // The site is its own repository: these run from a FlintTrade-Website clone.
-    { label: 'Typecheck the site (in a FlintTrade-Website clone)', command: 'sh scripts/vercel-pnpm.sh run typecheck' },
-    { label: 'Run site unit tests (in a FlintTrade-Website clone)', command: 'sh scripts/vercel-pnpm.sh run test' },
-    { label: 'Build the site (in a FlintTrade-Website clone)', command: 'sh scripts/vercel-build.sh' },
+    { label: 'Typecheck the site (in a FlintTrade-Website clone)', command: 'sh scripts/site-pnpm.sh run typecheck' },
+    { label: 'Run site unit tests (in a FlintTrade-Website clone)', command: 'sh scripts/site-pnpm.sh run test' },
+    { label: 'Build the site (in a FlintTrade-Website clone)', command: 'sh scripts/site-build.sh' },
   ];
 
   const docsIndex = {
@@ -735,6 +736,10 @@ async function main() {
   await writeFileAtomic(
     path.join(generatedRoot, 'flinttrade-source.json'),
     JSON.stringify({ sha: flinttradeSha }, null, 2),
+  );
+  await writeFileAtomic(
+    path.join(generatedRoot, 'site.json'),
+    JSON.stringify({ origin: siteUrl(repoRoot) }, null, 2),
   );
   await writeFileAtomic(
     path.join(generatedRoot, 'repo-source-links.json'),
