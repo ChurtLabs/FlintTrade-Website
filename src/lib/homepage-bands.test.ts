@@ -45,17 +45,18 @@ describe('product-led homepage with the preserved signature', () => {
     expect(sectionMatches.length).toBeGreaterThanOrEqual(5);
   });
 
-  it('preserves exactly one global primary CTA: install the self-hosted web app', () => {
+  it('preserves exactly one global primary CTA: run the web app from source', () => {
     const primaryMatches = pageSource.match(/className="button primary"/g) || [];
     expect(primaryMatches.length).toBe(1);
-    expect(pageSource).toContain('Install the web app');
+    expect(pageSource).toContain('Run it from source');
     expect(pageSource).toContain('href="/download"');
     expect(pageSource).toContain('Demo (example data)');
     expect(pageSource).toContain('/demo-app/welcome');
   });
 
   it('advertises only the shared web-install commands and an explicit pending Electron note', () => {
-    expect(pageSource).toContain('WEB_INSTALL_COMMANDS');
+    expect(pageSource).toContain('WEB_INSTALLER_WORKS ? (');
+    expect(pageSource).toContain('sourceInstallCommands');
     expect(pageSource).toContain('className="install-commands"');
     expect(pageSource).toContain('Electron installer pending');
     expect(pageSource).toContain('{BRAND_VALUE_LINE}');
@@ -160,6 +161,17 @@ describe('product-led homepage with the preserved signature', () => {
   });
 });
 
+describe('native desk section', () => {
+  const section = pageSource.match(/<section className="section" aria-labelledby="native-desk">[\s\S]*?<\/section>/)?.[0] ?? '';
+
+  it('says the desk is in development and offers nothing to download', () => {
+    expect(section).toContain('A native desk is being built.');
+    expect(section).toMatch(/not\s+released/);
+    expect(section).toContain('None is available yet.');
+    expect(section).not.toMatch(/href=|App Store|Play Store/);
+  });
+});
+
 describe('homepage Spark Path scroll-world (default-off decorative enhancement)', () => {
   it('switches every animated semantic hero child to a stable paint layer only after the first WebGL frame', () => {
     const activeHeroRule = cssSource.match(
@@ -234,7 +246,7 @@ describe('homepage Spark Path scroll-world (default-off decorative enhancement)'
   it('preserves semantic CTA continuity and keeps the WebGL surface decorative', () => {
     const primaryMatches = pageSource.match(/className="button primary"/g) || [];
     expect(primaryMatches).toHaveLength(1);
-    expect(pageSource).toContain('Install the web app');
+    expect(pageSource).toContain('Run it from source');
     expect(pageSource).toContain('href="/demo-app/welcome"');
     expect(pageSource).toContain('target="_blank"');
     expect(webglSource).toContain('aria-hidden="true"');

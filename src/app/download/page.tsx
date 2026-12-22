@@ -19,7 +19,9 @@ import {
 import { siteSourceSha } from '@/lib/install-script-routes';
 import { resolveSiteOrigin } from '@/lib/site-origin';
 import {
+  WEB_INSTALLER_WORKS,
   desktopInstallCommands,
+  sourceInstallCommands,
   uninstallCommands,
   webInstallCommands,
 } from '@/lib/web-install-commands';
@@ -29,7 +31,7 @@ export const revalidate = 300;
 export const metadata = {
   title: 'Download',
   description:
-    'Install the self-hosted FlintTrade web app in one line, and check Electron installer availability for macOS, Windows, and Linux.',
+    'Run the self-hosted FlintTrade web app from source, and check Electron installer availability for macOS, Windows, and Linux.',
 };
 
 
@@ -37,18 +39,22 @@ export const metadata = {
 // this site answers 503 when a deployment has no immutable source commit. These
 // repo-direct commands depend on no deployment at all and must stay visible in
 // every state — a reader who hits the 503 is exactly the reader who needs them.
+const repoDirectScript = WEB_INSTALLER_WORKS ? 'flinttrade-web-install' : 'flinttrade-uninstall';
+const repoDirectSwapNote = WEB_INSTALLER_WORKS
+  ? ' Swap flinttrade-web-install for flinttrade-uninstall to remove FlintTrade.'
+  : '';
 const repoDirectCommands = [
   {
     platform: 'macOS / Linux',
     command:
-      `curl -fsSL https://raw.githubusercontent.com/${REPO_SLUG}/main/scripts/install/flinttrade-web-install.sh | bash`,
-    needs: 'Same script, fetched from the repository instead of this site. Swap flinttrade-web-install for flinttrade-uninstall to remove FlintTrade.',
+      `curl -fsSL https://raw.githubusercontent.com/${REPO_SLUG}/main/scripts/install/${repoDirectScript}.sh | bash`,
+    needs: `Same script, fetched from the repository instead of this site.${repoDirectSwapNote}`,
   },
   {
     platform: 'Windows 10/11',
     command:
-      `irm https://raw.githubusercontent.com/${REPO_SLUG}/main/scripts/install/flinttrade-web-install.ps1 | iex`,
-    needs: 'Run in a normal (non-Administrator) PowerShell window. Swap flinttrade-web-install for flinttrade-uninstall to remove FlintTrade.',
+      `irm https://raw.githubusercontent.com/${REPO_SLUG}/main/scripts/install/${repoDirectScript}.ps1 | iex`,
+    needs: `Run in a normal (non-Administrator) PowerShell window.${repoDirectSwapNote}`,
   },
 ] as const;
 
@@ -201,13 +207,39 @@ export default async function DownloadPage() {
       <section className="subpage">
         <h1>Install FlintTrade.</h1>
 
+        <section aria-labelledby="source-install">
+          <h2 id="source-install">Run it from source</h2>
+          <p>
+            No FlintTrade release is out yet. This builds the current{' '}
+            <span className="font-mono">main</span> branch. It needs git, Python 3.14 or newer, Node 22.23.4 or
+            newer, uv, pnpm, and Rust through rustup. The first{' '}
+            <span className="font-mono">uv sync</span> compiles two Rust extensions, so it takes a while.
+          </p>
+          <div className="stack">
+            <div className="code-panel">
+              <header>
+                <span>macOS, Linux and Windows</span>
+                <span>terminal</span>
+              </header>
+              <pre>
+                <code>{sourceInstallCommands.join('\n')}</code>
+              </pre>
+              <p className="code-panel-note">
+                Run one command per line. Then open http://127.0.0.1:5100 and complete Setup; no .env file is
+                required. Details: <Link href="/docs/setup/install-options">Install options</Link>.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {WEB_INSTALLER_WORKS ? (
         <section aria-labelledby="web-app-install">
           <h2 id="web-app-install">Install the self-hosted web app</h2>
           <p>
-            This is the primary path. It needs nothing pre-installed: no Python, no Node, no
+            The one-line installer needs nothing pre-installed: no Python, no Node, no
             git, no bash and no make. The installer provisions a pinned, checksum-verified
             toolchain, builds FlintTrade from a managed source checkout, and installs a{' '}
-            <span className="font-mono">flinttrade</span> launcher. Open{' '}
+            <span className="font-mono">flinttrade-web</span> launcher. Open{' '}
             <span className="font-mono">http://127.0.0.1:5100</span> and complete Setup; no{' '}
             <span className="font-mono">.env</span> file is required.
           </p>
@@ -235,6 +267,16 @@ export default async function DownloadPage() {
             </p>
           ) : null}
         </section>
+        ) : (
+        <section aria-labelledby="web-installer-down">
+          <h2 id="web-installer-down">The one-line installer is not working</h2>
+          <p>
+            It stops before it builds anything, because the Node release it pins no longer includes
+            Corepack. Its commands are left off this page until it is fixed. Run FlintTrade from source
+            instead.
+          </p>
+        </section>
+        )}
 
         <section aria-labelledby="uninstall-flinttrade">
           <h2 id="uninstall-flinttrade">Uninstall</h2>
@@ -270,7 +312,7 @@ export default async function DownloadPage() {
         <section aria-labelledby="repo-direct-fallback">
           <h2 id="repo-direct-fallback">If this site is unreachable</h2>
           <p>
-            Use these whenever a command above fails: every install and uninstall URL here is
+            Use these whenever a script command above fails: every install and uninstall URL here is
             only a redirect to a script in the repository, so an outage, or a deployment
             without an immutable source commit, answers 503, and piping that response into a
             shell does nothing useful. The commands below fetch the same scripts from the
@@ -293,8 +335,8 @@ export default async function DownloadPage() {
           <p>
             These follow the repository default branch rather than a pinned commit, so read the
             script first if that is your policy. To do that, clone the repository and run{' '}
-            <span className="font-mono">scripts/install/flinttrade-web-install.sh</span> (or{' '}
-            <span className="font-mono">flinttrade-web-install.ps1</span>) from the checkout.
+            <span className="font-mono">{`scripts/install/${repoDirectScript}.sh`}</span> (or{' '}
+            <span className="font-mono">{`${repoDirectScript}.ps1`}</span>) from the checkout.
             The desktop shell installer and uninstaller live beside them in{' '}
             <span className="font-mono">scripts/install/</span> and run the same way.
           </p>

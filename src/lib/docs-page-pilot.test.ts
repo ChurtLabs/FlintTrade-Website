@@ -271,10 +271,10 @@ describe('docs.page pilot publication guards', () => {
 
   it('safety and contribution copy preserve automation truth without granting model authority', () => {
     const safetyContent = readFileSync(join(DOCS_DIR, 'safety.mdx'), 'utf8');
-    expect(safetyContent).toContain('No LLM or documentation/MCP assistant receives independent Live-trading authority.');
-    expect(safetyContent).toContain('Automated trading remains subject to explicit user authorisation and server-side safety controls.');
+    expect(safetyContent).toContain('AI trading is off by default.');
+    expect(safetyContent).toContain('AI orders go through the same safety layers, order gate and kill switch as every other order');
     expect(safetyContent).toContain('The kill switch, risk controls, and reconciliation remain enforced by the application and under user control.');
-    expect(safetyContent).toContain('No documentation surface or MCP endpoint can alter or bypass them.');
+    expect(safetyContent).toContain('No documentation surface or MCP endpoint can alter or bypass these controls.');
     expect(safetyContent).not.toContain('No LLM or automated system has live-trading authority.');
     expect(safetyContent).not.toContain('Kill switch, risk controls, and reconciliation are user-operated.');
 

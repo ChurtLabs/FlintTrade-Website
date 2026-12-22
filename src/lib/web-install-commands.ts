@@ -11,6 +11,26 @@
  * literal to update.
  */
 
+/**
+ * Whether the one-line web installer works on FlintTrade main.
+ *
+ * It does not today: the Node release it pins no longer carries Corepack, so it
+ * stops before it builds anything. While this is false, no page prints the
+ * installer commands and every page leads with sourceInstallCommands instead.
+ * Set it back to true once the installer runs end to end on a clean machine.
+ */
+export const WEB_INSTALLER_WORKS: boolean = false;
+
+/** The source build, one command per line, the same in every shell. */
+export const sourceInstallCommands = [
+  'git clone https://github.com/ChurtLabs/FlintTrade.git',
+  'cd FlintTrade',
+  'uv sync',
+  'pnpm install',
+  'pnpm --filter @flinttrade/terminal build',
+  'python scripts/ft.py start',
+] as const;
+
 const DEFAULT_SITE_ORIGIN = 'https://flinttrade.vercel.app';
 
 function originBase(origin: string): string {
@@ -24,7 +44,7 @@ export function webInstallCommands(origin: string = DEFAULT_SITE_ORIGIN) {
       platform: 'macOS / Linux',
       command: `curl -fsSL ${base}/web-install.sh | bash`,
       needs:
-        'No prerequisites. Provisions a pinned, checksum-verified toolchain, builds the managed source checkout, and installs the flinttrade launcher.',
+        'No prerequisites. Provisions a pinned, checksum-verified toolchain, builds the managed source checkout, and installs the flinttrade-web launcher.',
     },
     {
       platform: 'Windows 10/11',

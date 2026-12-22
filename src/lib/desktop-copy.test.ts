@@ -37,7 +37,7 @@ describe('Electron source-bootstrap website copy', () => {
     expect(home).not.toContain('Electron shell delivery');
     expect(home).not.toContain('The install script downloads and verifies');
     expect(home).not.toContain('Check installer status');
-    expect(home).toContain('Install the web app');
+    expect(home).toContain('Run it from source');
     expect(home).toContain('WEB_INSTALL_COMMANDS');
     expect(download).toContain('WEB_INSTALL_COMMANDS');
     expect(webInstallCommands).toContain('https://flinttrade.vercel.app');
@@ -108,6 +108,21 @@ const WEB_INSTALL_COMMANDS = [
   'irm https://flinttrade.vercel.app/web-install.ps1 | iex',
 ] as const;
 
+import { WEB_INSTALLER_WORKS, sourceInstallCommands } from './web-install-commands';
+
+/** While the one-line installer is broken its commands stay off the page. */
+function expectWebInstall(html: string): void {
+  for (const command of WEB_INSTALL_COMMANDS) {
+    if (WEB_INSTALLER_WORKS) expect(html).toContain(command);
+    else expect(html).not.toContain(command);
+  }
+  if (!WEB_INSTALLER_WORKS) {
+    expect(html).toContain('The one-line installer is not working');
+    expect(html).not.toContain('flinttrade-web-install');
+  }
+  for (const command of sourceInstallCommands) expect(html).toContain(command);
+}
+
 describe('Electron installer availability copy', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -130,7 +145,7 @@ describe('Electron installer availability copy', () => {
     expect(html).not.toContain(DEFAULT_DESKTOP_RELEASE.tag);
   });
 
-  it('offers the self-hosted web app and its uninstall in the pending state', async () => {
+  it('offers the source build and the uninstall in the pending state', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json([])));
     (globalThis as typeof globalThis & { React?: typeof React }).React = React;
 
@@ -138,10 +153,8 @@ describe('Electron installer availability copy', () => {
 
     // The desktop shell being unavailable must never leave the page with
     // nothing installable — the web app is the primary path.
-    expect(html).toContain('Install the self-hosted web app');
-    for (const command of WEB_INSTALL_COMMANDS) {
-      expect(html).toContain(command);
-    }
+    expect(html).toContain('Run it from source');
+    expectWebInstall(html);
     expect(html).toContain('Uninstall');
     expect(html).toContain('curl -fsSL https://flinttrade.vercel.app/uninstall.sh | bash');
     expect(html).toContain('irm https://flinttrade.vercel.app/uninstall.ps1 | iex');
@@ -163,9 +176,7 @@ describe('Electron installer availability copy', () => {
     for (const command of DESKTOP_INSTALL_COMMANDS) {
       expect(html).not.toContain(command);
     }
-    for (const command of WEB_INSTALL_COMMANDS) {
-      expect(html).toContain(command);
-    }
+    expectWebInstall(html);
   });
 
   it('shows commands and exact release copy only for a complete verified Electron asset set', async () => {
@@ -192,14 +203,16 @@ describe('Electron installer availability copy', () => {
 
     expect(html).toContain('One-command install is unavailable');
     // Narrowed for the same reason as the pending-state check above: the
-    // desktop commands stay withheld, while the web-app commands remain on the
-    // page with an explicit note that the bootstrap URLs answer 503 until this
-    // deployment has an immutable source identity.
+    // desktop commands stay withheld, and the page says which script URLs answer
+    // 503 until this deployment has an immutable source identity.
     for (const command of DESKTOP_INSTALL_COMMANDS) {
       expect(html).not.toContain(command);
     }
     expect(html).not.toContain('Read the install script');
     expect(html).toContain('Download');
-    expect(html).toContain('no immutable source identity, so those bootstrap URLs answer');
+    expect(html).toContain('no immutable source identity, so those uninstall URLs');
+    if (WEB_INSTALLER_WORKS) {
+      expect(html).toContain('no immutable source identity, so those bootstrap URLs answer');
+    }
   });
 });

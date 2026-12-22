@@ -89,8 +89,8 @@ describe('docs index generation', () => {
     // Electron shell and carries Electron commands only for a complete release.
     expect(headerSource).toContain("href: '/download'");
     expect(pageSource).toContain('href="/download"');
-    expect(pageSource).toContain('Install the web app');
-    expect(pageSource).toContain('WEB_INSTALL_COMMANDS');
+    expect(pageSource).toContain('Run it from source');
+    expect(pageSource).toContain('sourceInstallCommands');
     expect(downloadSource).toContain('WEB_INSTALL_COMMANDS');
     expect(downloadSource).toContain('webInstallCommands');
     expect(downloadSource).toContain('desktopInstallCommands');
@@ -109,7 +109,7 @@ describe('docs index generation', () => {
     expect(desktopDoc?.content).not.toContain('desktop release manifest');
   });
 
-  it('hero leads with the web-app install path, one explore-demo secondary, and no desktop-download CTA', () => {
+  it('hero leads with the source build, one explore-demo secondary, and no desktop-download CTA', () => {
     const pageSource = readFileSync(resolve(process.cwd(), 'src/app/page.tsx'), 'utf8');
     // Extract only the hero-actions block for href/target/MCP assertions
     const heroMatch = pageSource.match(/<div className="hero-actions">[\s\S]*?<\/div>/);
@@ -118,7 +118,7 @@ describe('docs index generation', () => {
     const primaryMatches = pageSource.match(/className="button primary"/g) || [];
     expect(primaryMatches.length).toBe(1);
     expect(heroActions).toContain('href="/download"');
-    expect(heroActions).toContain('Install the web app');
+    expect(heroActions).toContain('Run it from source');
     expect(heroActions).toContain('href="/demo-app/welcome"');
     expect(heroActions).toContain('target="_blank"');
     expect(heroActions).toContain('Demo (example data)');
@@ -161,6 +161,20 @@ describe('MCP capabilities', () => {
       'pnpm --filter @flinttrade/desktop test',
     ]);
     expect(recommendation.reason).toContain('Electron desktop shell');
+  });
+
+  it('recommends Rust checks for the workspace, the native desk and the Python bindings', () => {
+    expect(recommendTests(['crates/core/src/lib.rs']).commands).toEqual(['cargo xtask check']);
+    expect(recommendTests(['apps/desk/desk/src/main.rs']).commands).toEqual([
+      'cargo test --locked',
+      'cargo clippy --locked --all-targets -- -D warnings',
+    ]);
+    const ticks = recommendTests(['packages/core/ticks/pyproject.toml']).commands;
+    expect(ticks).toContain('cargo test -p flinttrade-backtest');
+    expect(ticks.join(' ')).not.toContain('--manifest-path');
+    expect(recommendTests(['packages/core/native/pyproject.toml']).commands).toContain('cargo test -p flinttrade-core');
+    expect(explainRepoPath('apps/desk/README.md')).toContain('not released');
+    expect(explainRepoPath('crates/core/src/lib.rs')).toContain('docs/RUST.md');
   });
 
   it('recommends nested package checks for Python source changes', () => {

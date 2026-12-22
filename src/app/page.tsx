@@ -10,13 +10,13 @@ import { SiteHeader } from '@/components/site-header';
 import { listPackages } from '@/lib/mcp/capabilities';
 import { hostedMcpUrl, resolveSiteOrigin } from '@/lib/site-origin';
 import { APP_VERSION_TAG } from '@/lib/version';
-import { webInstallCommands } from '@/lib/web-install-commands';
+import { WEB_INSTALLER_WORKS, sourceInstallCommands, webInstallCommands } from '@/lib/web-install-commands';
 
 const featureCards = [
   {
     icon: TerminalSquare,
     title: 'A self-hosted workflow workspace',
-    copy: 'React, FlexLayout, Python services, Rust tick processing, and the native broker gateway in one inspectable workspace.',
+    copy: 'A React terminal and a Python backend, with the trading maths, the journal and the backtest engine already in Rust, in one inspectable workspace.',
   },
   {
     icon: ShieldCheck,
@@ -34,9 +34,10 @@ const docsCards = [
   {
     href: '/download',
     label: 'Install',
-    copy: 'Install the self-hosted web app in one line. Electron installers stay withheld until a checksummed release exists.',
+    copy: 'Run FlintTrade from source. No release is out yet, and Electron installers stay withheld until a checksummed one exists.',
   },
   { href: '/docs/user-guide', label: 'User Guide', copy: 'Install, open Practice, and learn the workspace.' },
+  { href: '/docs/roadmap', label: 'Roadmap', copy: 'What works today, what is in progress, and what comes next.' },
   { href: '/docs/developer-guide', label: 'Developer Guide', copy: 'Repo map, tests, coding style, widgets, strategies, and PR flow.' },
   { href: '/docs/disclaimer', label: 'Beta Disclaimer', copy: 'Not production ready, no financial advice, and Live-mode risk notes.' },
   { href: '/api-reference', label: 'API Reference', copy: 'FlintTrade terminal endpoints, authentication, and native broker contracts.' },
@@ -51,10 +52,9 @@ const wordmarkChars = BRAND_WORDMARK.split('');
 // The nth-child colour rules stay valid because the word order is preserved.
 const sloganWords = BRAND_SLOGAN_WORDS;
 
-// Same four feature chips as the terminal welcome screen.
 const welcomeFeatures = [
   'Supported native brokers',
-  'Example, Practice, and Live',
+  'Practice and Live, plus Example data',
   'Option chain, Greeks, order flow, and depth',
   'Strategy lab, SIP tracking, and AI context',
 ] as const;
@@ -119,9 +119,9 @@ export default async function HomePage() {
             <Link
               className="button primary"
               href="/download"
-              aria-label="Open the FlintTrade web-app install page"
+              aria-label="Open the FlintTrade install page"
             >
-              Install the web app <TerminalSquare aria-hidden="true" size={17} />
+              Run it from source <TerminalSquare aria-hidden="true" size={17} />
             </Link>
             <Link
               className="button secondary"
@@ -134,34 +134,77 @@ export default async function HomePage() {
             </Link>
           </div>
           <p className="hero-electron-note">
-            Electron installer pending.{' '}
+            No release is out yet. Electron installer pending.{' '}
             <Link href="/docs/desktop">Desktop guide</Link>
           </p>
         </div>
       </section>
 
       <section className="install-commands" aria-labelledby="hero-web-install">
-        <p id="hero-web-install">Install the self-hosted web app. Nothing else needs to be installed first.</p>
-        {WEB_INSTALL_COMMANDS.map((entry) => (
-          <div className="code-panel" key={entry.platform}>
-            <header>
-              <span>{entry.platform}</span>
-              <span>terminal</span>
-            </header>
-            <pre>
-              <code>{entry.command}</code>
-            </pre>
-          </div>
-        ))}
+        {WEB_INSTALLER_WORKS ? (
+          <>
+            <p id="hero-web-install">Install the self-hosted web app. Nothing else needs to be installed first.</p>
+            {WEB_INSTALL_COMMANDS.map((entry) => (
+              <div className="code-panel" key={entry.platform}>
+                <header>
+                  <span>{entry.platform}</span>
+                  <span>terminal</span>
+                </header>
+                <pre>
+                  <code>{entry.command}</code>
+                </pre>
+              </div>
+            ))}
+          </>
+        ) : (
+          <>
+            <p id="hero-web-install">
+              Run the self-hosted web app from source. It needs git, Python 3.14, Node, uv, pnpm and Rust.
+            </p>
+            <div className="code-panel">
+              <header>
+                <span>macOS, Linux and Windows</span>
+                <span>terminal</span>
+              </header>
+              <pre>
+                <code>{sourceInstallCommands.join('\n')}</code>
+              </pre>
+            </div>
+          </>
+        )}
       </section>
 
       <ProductOverview />
+
+      <section className="section" aria-labelledby="native-desk">
+        <div className="section-heading">
+          <h2 id="native-desk">A native desk is being built.</h2>
+          <p>
+            FlintTrade is moving to one native Rust app. Its desk is in development, runs from source only, and is
+            not released. The views above are today&rsquo;s browser terminal, which it will replace.
+          </p>
+        </div>
+        <div className="feature-grid">
+          <article className="feature-card">
+            <h3>Practice and Live only</h3>
+            <p>The native desk needs a connected broker for both. It has no example data, and Live stays locked.</p>
+          </article>
+          <article className="feature-card">
+            <h3>One order gate</h3>
+            <p>The safety rules are being rebuilt in Rust and checked beside today&rsquo;s before they take over.</p>
+          </article>
+          <article className="feature-card">
+            <h3>Later</h3>
+            <p>Installers, a web client and phone apps come after the desk. None is available yet.</p>
+          </article>
+        </div>
+      </section>
 
       <section className="section">
         <div className="metric-rail" aria-label="Project facts">
           <div className="metric-wide metric-full-md">
             <strong>Gateway</strong>
-            <span>Broker connections use the native gateway. Adapters stay evidence-gated behind credential, ACL, and SDK checks.</span>
+            <span>Broker connections use the native gateway. Adapters stay evidence-gated behind credential, ACL, and SDK checks. The terminal connects Dhan and Kotak Neo, for reading only.</span>
           </div>
           <div className="metric-wide metric-full-md">
             <strong>Modes</strong>
