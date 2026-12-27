@@ -7,7 +7,7 @@ import { ProductOverview } from '@/components/product-overview';
 import SiteScrollWorld from '@/components/site-scroll-world';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
-import { listPackages } from '@/lib/mcp/capabilities';
+import { listPackages, terminalWidgetCount } from '@/lib/mcp/capabilities';
 import { SITE_ORIGIN, hostedMcpUrl } from '@/lib/site-origin';
 import { APP_VERSION_TAG } from '@/lib/version';
 import { WEB_INSTALLER_WORKS, sourceInstallCommands, webInstallCommands } from '@/lib/web-install-commands';
@@ -212,11 +212,11 @@ export default function HomePage() {
             <span>{BRAND_MODES_LINE}</span>
           </div>
           <div>
-            <strong>18</strong>
+            <strong>{listPackages().length}</strong>
             <span>Package surfaces across Python, React, shared UI, Rust/PyO3, and the Electron desktop shell.</span>
           </div>
           <div>
-            <strong>71</strong>
+            <strong>{terminalWidgetCount()}</strong>
             <span>Terminal widgets described by the public contributor documentation.</span>
           </div>
           <div className="metric-full-md">

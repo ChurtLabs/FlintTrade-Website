@@ -151,6 +151,14 @@ export function listPackages(): PackageEntry[] {
   return packageIndex;
 }
 
+/** Terminal widgets in the catalogue, as FlintTrade's architecture page states it. */
+export function terminalWidgetCount(): number {
+  const architecture = docsIndex.docs.find((doc) => doc.sourcePath === 'docs/ARCHITECTURE.md');
+  const count = architecture?.content.match(/workspace from (\d+) widgets/)?.[1];
+  if (!count) throw new Error('docs/ARCHITECTURE.md no longer states the widget count');
+  return Number(count);
+}
+
 export function explainRepoPath(repoPath: string): string {
   const cleanPath = repoPath.replace(/^\.?\//, '');
 

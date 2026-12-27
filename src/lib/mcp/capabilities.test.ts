@@ -8,6 +8,7 @@ import {
   explainRepoPath,
   recommendTests,
   searchDocs,
+  terminalWidgetCount,
 } from './capabilities';
 import { docsIndex } from './data';
 import { APP_VERSION, APP_VERSION_TAG } from '../version';
@@ -45,11 +46,12 @@ describe('docs index generation', () => {
     const architectureDoc = docsIndex.docs.find((doc) => doc.sourcePath === 'docs/ARCHITECTURE.md');
     const userGuideDoc = docsIndex.docs.find((doc) => doc.sourcePath === 'docs/USER_GUIDE.md');
 
-    expect(architectureDoc?.content).toContain('71 widgets');
-    expect(architectureDoc?.content).toContain('18 trading + 31 analysis + 22 utility');
-    expect(userGuideDoc?.content).toContain('The widgets (71)');
-    expect(`${architectureDoc?.content ?? ''}\n${userGuideDoc?.content ?? ''}`).not.toContain(`69 ${'widgets'}`);
-    expect(`${architectureDoc?.content ?? ''}\n${userGuideDoc?.content ?? ''}`).not.toContain(`29 ${'analysis'}`);
+    // FlintTrade's own tests pin the number; the site only has to repeat it.
+    const count = terminalWidgetCount();
+    const split = architectureDoc?.content.match(/(\d+) trading \+ (\d+) analysis \+ (\d+) utility/);
+
+    expect(split?.slice(1).reduce((sum, part) => sum + Number(part), 0)).toBe(count);
+    expect(userGuideDoc?.content).toContain(`The widgets (${count})`);
   });
 
   it('publishes the current INDstocks reset semantics through generated broker docs', () => {
@@ -66,7 +68,7 @@ describe('docs index generation', () => {
   it('keeps homepage facts aligned with the audited gateway and widget state', () => {
     const pageSource = readFileSync(resolve(process.cwd(), 'src/app/page.tsx'), 'utf8');
 
-    expect(pageSource).toContain('<strong>71</strong>');
+    expect(pageSource).toContain('<strong>{terminalWidgetCount()}</strong>');
     expect(pageSource).not.toContain('<strong>84</strong>');
     expect(pageSource).toContain('Broker connections use the native gateway.');
     expect(pageSource).not.toContain('A broker session cannot be started from the terminal today');
