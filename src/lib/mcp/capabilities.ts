@@ -43,7 +43,7 @@ export function assertDocsMcpSafety(): void {
  * FlintTrade paths.
  */
 export const SITE_REPOSITORY = 'FlintTrade-Website';
-export const SITE_REPOSITORY_URL = 'https://github.com/ChurtLabs/FlintTrade-Website';
+export const SITE_REPOSITORY_URL = 'https://github.com/churtlabs/FlintTrade-Website';
 
 const SITE_TYPECHECK_COMMAND = 'sh scripts/site-pnpm.sh run typecheck';
 const SITE_BUILD_COMMAND = 'sh scripts/site-build.sh';

@@ -120,7 +120,7 @@ const manualDocs = [
     area: 'MCP',
     title: 'Docs and Contribution MCP',
     description: 'Read-only MCP surfaces for development, documentation, and contribution workflows.',
-    // The site is its own repository (ChurtLabs/FlintTrade-Website), so its
+    // The site is its own repository (churtlabs/FlintTrade-Website), so its
     // paths carry the repository name rather than reading as FlintTrade paths.
     sourcePath: 'FlintTrade-Website/src/app/mcp/page.tsx',
     content: `The FlintTrade docs MCP is a read-only development assistant. It exposes repository documentation, package orientation, testing recommendations, and contribution prompts. It does not expose broker credentials, live trading, account state, fund data, order IDs, or order-placement tools.`,

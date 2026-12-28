@@ -201,7 +201,7 @@ describe('MCP capabilities', () => {
 
     for (const repoPath of ['FlintTrade-Website/src/app/page.tsx', 'packages/apps/site/src/app/page.tsx']) {
       const explanation = explainRepoPath(repoPath);
-      expect(explanation).toContain('https://github.com/ChurtLabs/FlintTrade-Website');
+      expect(explanation).toContain('https://github.com/churtlabs/FlintTrade-Website');
       expect(explanation).not.toContain('@flinttrade/site');
     }
   });

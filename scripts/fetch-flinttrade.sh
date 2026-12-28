@@ -2,7 +2,7 @@
 # Fetch the FlintTrade source the site is built from into .flinttrade/.
 #
 # The site lives in its own repository, but its docs, brand copy, repository
-# identity and the terminal demo all come from ChurtLabs/FlintTrade. This script
+# identity and the terminal demo all come from churtlabs/FlintTrade. This script
 # puts one shallow checkout of that public repository at a single ref next to
 # the site, and everything else reads from there.
 #
@@ -17,7 +17,7 @@ set -eu
 site_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 dest="$site_root/.flinttrade"
 ref=${FLINTTRADE_REF:-main}
-url=https://github.com/ChurtLabs/FlintTrade.git
+url=https://github.com/churtlabs/FlintTrade.git
 
 if [ -L "$dest" ]; then
 	echo "[fetch-flinttrade] .flinttrade is a symbolic link; using it as is."

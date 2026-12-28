@@ -1,9 +1,9 @@
 # FlintTrade-Website
 
-> Next.js + Fumadocs public website, generated documentation, contribution pages, llms files, and read-only docs MCP for [FlintTrade](https://github.com/ChurtLabs/FlintTrade).
+> Next.js + Fumadocs public website, generated documentation, contribution pages, llms files, and read-only docs MCP for [FlintTrade](https://github.com/churtlabs/FlintTrade).
 
 This site moved here from `packages/apps/site` in
-[ChurtLabs/FlintTrade](https://github.com/ChurtLabs/FlintTrade), with its git
+[churtlabs/FlintTrade](https://github.com/churtlabs/FlintTrade), with its git
 history. FlintTrade itself (the trading software, its docs, the design system
 and the terminal) stays in that repository. This one builds the website from it.
 
@@ -137,7 +137,7 @@ All of these are read at build time.
 ## Contributing
 
 Contributions are welcome. Read
-[CONTRIBUTING.md](https://github.com/ChurtLabs/FlintTrade/blob/main/CONTRIBUTING.md)
+[CONTRIBUTING.md](https://github.com/churtlabs/FlintTrade/blob/main/CONTRIBUTING.md)
 in FlintTrade before opening a pull request. Changes to the docs themselves go
 to FlintTrade, under `docs/`.
 
