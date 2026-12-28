@@ -65,8 +65,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Named, because a run called from FlintTrade starts in that repository.
-          repository: ChurtLabs/FlintTrade-Website
-          ref: ${{ github.repository == 'ChurtLabs/FlintTrade-Website' && github.sha || 'main' }}
+          repository: churtlabs/FlintTrade-Website
+          ref: ${{ github.repository == 'churtlabs/FlintTrade-Website' && github.sha || 'main' }}
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -78,9 +78,9 @@ jobs:
       # A docs change in FlintTrade goes online even when a copy test here needs
       # an update; the daily run still reports it.
       - run: pnpm run typecheck
-        if: github.repository == 'ChurtLabs/FlintTrade-Website'
+        if: github.repository == 'churtlabs/FlintTrade-Website'
       - run: pnpm run test
-        if: github.repository == 'ChurtLabs/FlintTrade-Website'
+        if: github.repository == 'churtlabs/FlintTrade-Website'
       - run: sh scripts/site-build.sh
         env:
           # Lifts GitHub's anonymous limit for the release lookup on /download.

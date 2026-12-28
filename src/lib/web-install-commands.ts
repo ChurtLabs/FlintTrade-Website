@@ -8,6 +8,8 @@
  * The commands name the site's own address, which comes from FlintTrade's
  * flint.toml (see site-origin.ts).
  */
+import { REPO_GIT_URL } from '@flinttrade/design-system/repository';
+
 import { SITE_ORIGIN } from './site-origin';
 
 /**
@@ -22,7 +24,7 @@ export const WEB_INSTALLER_WORKS: boolean = false;
 
 /** The source build, one command per line, the same in every shell. */
 export const sourceInstallCommands = [
-  'git clone https://github.com/ChurtLabs/FlintTrade.git',
+  `git clone ${REPO_GIT_URL}`,
   'cd FlintTrade',
   'uv sync',
   'pnpm install',

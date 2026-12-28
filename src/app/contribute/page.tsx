@@ -101,7 +101,7 @@ npm run typecheck`}</pre>
               <span>Website checks</span>
               <span>FlintTrade-Website</span>
             </header>
-            <pre>{`git clone https://github.com/ChurtLabs/FlintTrade-Website.git
+            <pre>{`git clone https://github.com/churtlabs/FlintTrade-Website.git
 cd FlintTrade-Website
 sh scripts/site-install.sh
 sh scripts/site-build.sh`}</pre>

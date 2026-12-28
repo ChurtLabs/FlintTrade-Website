@@ -2,7 +2,7 @@
 # 10 onwards .npmrc is read for auth and registry keys alone.
 #
 # The settings, build allowlist and overrides below were carried over from
-# ChurtLabs/FlintTrade's pnpm-workspace.yaml when the site moved out of that
+# churtlabs/FlintTrade's pnpm-workspace.yaml when the site moved out of that
 # monorepo. Only the entries that apply to the site's own dependency tree were
 # kept. The terminal demo is installed separately inside the fetched FlintTrade
 # checkout, against FlintTrade's own lockfile and settings (see

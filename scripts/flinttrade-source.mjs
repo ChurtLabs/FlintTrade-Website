@@ -2,7 +2,7 @@
  * Where the site finds the FlintTrade source it is built from.
  *
  * The site lives in its own repository. Its docs, brand copy, repository
- * identity and terminal demo come from a checkout of ChurtLabs/FlintTrade that
+ * identity and terminal demo come from a checkout of churtlabs/FlintTrade that
  * scripts/fetch-flinttrade.sh places at .flinttrade/ (FLINTTRADE_REF picks the
  * ref). FLINTTRADE_REPO_ROOT points everything at another checkout instead.
  *
