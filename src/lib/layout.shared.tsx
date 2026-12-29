@@ -15,6 +15,8 @@ export function baseOptions(): BaseLayoutProps {
       url: '/',
     },
     links: [
+      { text: 'Guide', url: '/docs/guide', active: 'nested-url' },
+      { text: 'Learn', url: '/docs/learn', active: 'nested-url' },
       { text: 'Docs', url: '/docs', active: 'nested-url' },
       { text: 'API', url: '/api-reference', active: 'url' },
       { text: 'MCP', url: '/mcp', active: 'url' },

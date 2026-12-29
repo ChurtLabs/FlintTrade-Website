@@ -31,9 +31,9 @@ describe('site marketing copy after the native HTTP freeze', () => {
     expect(marketing).not.toContain('currently verified native');
   });
 
-  it('presents native adapters as evidence-gated', () => {
-    expect(homepage).toMatch(/Supported native brokers/);
-    expect(homepage).toMatch(/evidence-gated/);
+  it('says the broker connections are untried with real money', () => {
+    expect(homepage).toContain('No connection has been tried with real money');
+    expect(homepage).toMatch(/can&rsquo;t send a Live order at any broker today/);
     expect(homepage).toContain('Install, open Practice, and learn the workspace.');
     expect(homepage).not.toContain('Broker sessions are not available in the terminal yet.');
   });
@@ -43,6 +43,5 @@ describe('site marketing copy after the native HTTP freeze', () => {
     expect(homepage).toContain('{BRAND_VALUE_LINE}');
     expect(homepage).not.toContain('Task 9D');
     expect(homepage).not.toContain('Task 7C.2');
-    expect(homepage).toMatch(/evidence-gated/);
   });
 });

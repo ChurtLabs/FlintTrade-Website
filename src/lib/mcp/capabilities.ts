@@ -23,8 +23,8 @@ export const DOCS_MCP_TOOL_NAMES = [
 
 export const DOCS_MCP_PROMPT_NAMES = [
   'plan_contribution',
-  'add_terminal_widget',
-  'add_python_feature',
+  'add_desk_screen',
+  'add_rust_feature',
   'update_docs_for_change',
 ] as const;
 

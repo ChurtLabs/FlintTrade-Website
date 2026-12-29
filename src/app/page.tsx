@@ -1,7 +1,8 @@
-import { BRAND_MODES_LINE, BRAND_SLOGAN_SENTENCE, BRAND_SLOGAN_WORDS, BRAND_VALUE_LINE, BRAND_WORDMARK, LogoIcon } from '@flinttrade/design-system/brand';
-import { ArrowRight, Bot, ExternalLink, ShieldCheck, TerminalSquare } from 'lucide-react';
+import { BRAND_SLOGAN_SENTENCE, BRAND_SLOGAN_WORDS, BRAND_VALUE_LINE, BRAND_WORDMARK, LogoIcon } from '@flinttrade/design-system/brand';
+import { ArrowRight, ExternalLink, TerminalSquare } from 'lucide-react';
 import Link from 'next/link';
 
+import { GuideTable, guideTables } from '@/components/guide-table';
 import { HeroCinematic } from '@/components/hero-cinematic';
 import { ProductOverview } from '@/components/product-overview';
 import SiteScrollWorld from '@/components/site-scroll-world';
@@ -12,21 +13,21 @@ import { SITE_ORIGIN, hostedMcpUrl } from '@/lib/site-origin';
 import { APP_VERSION_TAG } from '@/lib/version';
 import { WEB_INSTALLER_WORKS, sourceInstallCommands, webInstallCommands } from '@/lib/web-install-commands';
 
-const featureCards = [
+const safetyCards = [
   {
-    icon: TerminalSquare,
-    title: 'A self-hosted workflow workspace',
-    copy: 'A React terminal and a Python backend, with the trading maths, the journal and the backtest engine already in Rust, in one inspectable workspace.',
+    href: '/docs/guide/going-live',
+    label: 'Live is locked',
+    copy: 'Nobody can send a real order yet. Read what must be true before that changes.',
   },
   {
-    icon: ShieldCheck,
-    title: 'Safety before automation',
-    copy: 'Practice and Live are session modes. Connected (read) is a broker status.',
+    href: '/docs/guide/problems',
+    label: 'Known problems',
+    copy: 'What does not work yet, the messages you may see, and what to do about each one.',
   },
   {
-    icon: Bot,
-    title: 'Documentation for contributors',
-    copy: 'Generated docs indexes, llms files, and read-only MCP tools help contributors understand the repo before editing.',
+    href: '/docs/disclaimer',
+    label: 'No advice, and real risk',
+    copy: 'FlintTrade gives no tips or recommendations. Trading can lose you real money.',
   },
 ];
 
@@ -39,7 +40,6 @@ const docsCards = [
   { href: '/docs/user-guide', label: 'User Guide', copy: 'Install, open Practice, and learn the workspace.' },
   { href: '/docs/roadmap', label: 'Roadmap', copy: 'What works today, what is in progress, and what comes next.' },
   { href: '/docs/developer-guide', label: 'Developer Guide', copy: 'Repo map, tests, coding style, widgets, strategies, and PR flow.' },
-  { href: '/docs/disclaimer', label: 'Beta Disclaimer', copy: 'Not production ready, no financial advice, and Live-mode risk notes.' },
   { href: '/api-reference', label: 'API Reference', copy: 'FlintTrade terminal endpoints, authentication, and native broker contracts.' },
 ];
 
@@ -53,10 +53,10 @@ const wordmarkChars = BRAND_WORDMARK.split('');
 const sloganWords = BRAND_SLOGAN_WORDS;
 
 const welcomeFeatures = [
-  'Supported native brokers',
-  'Practice and Live, plus Example data',
-  'Option chain, Greeks, order flow, and depth',
-  'Strategy lab, SIP tracking, and AI context',
+  'Runs on your own computer',
+  'Works with a broker account you already have',
+  'Practice first. Live is locked for now',
+  'Free and open source',
 ] as const;
 
 // Eight debris particles; offsets/delays are nth-child CSS in globals.css.
@@ -175,6 +175,78 @@ export default function HomePage() {
         )}
       </section>
 
+      <section className="section" aria-labelledby="works-today">
+        <div className="section-heading">
+          <h2 id="works-today">What works today.</h2>
+          <p>You can look around and learn. FlintTrade is being rewritten, and it isn&rsquo;t ready to trade with.</p>
+        </div>
+        <GuideTable table="status" label="What works in FlintTrade today" />
+        <div className="section-actions">
+          <Link className="button secondary" href="/docs/guide/first-day">
+            Your first day <ArrowRight aria-hidden="true" size={17} />
+          </Link>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="brokers">
+        <div className="section-heading">
+          <h2 id="brokers">Brokers.</h2>
+          <p>
+            In alphabetical order, not a recommendation. No connection has been tried with real money, and FlintTrade
+            can&rsquo;t send a Live order at any broker today.
+          </p>
+        </div>
+        <GuideTable table="brokers" label="What each broker needs, costs and offers" />
+        <div className="section-actions">
+          <Link className="button secondary" href="/docs/guide/brokers">
+            Broker guides <ArrowRight aria-hidden="true" size={17} />
+          </Link>
+          <Link className="button secondary" href="/docs/guide/static-ip">
+            Fixed internet address
+          </Link>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="learn">
+        <div className="section-heading">
+          <h2 id="learn">Learn before you trade.</h2>
+          <p>
+            {guideTables.lessons.length} short lessons on Indian markets, from what a share is to what a trade really
+            costs. You don&rsquo;t need the app to read them.
+          </p>
+        </div>
+        <div className="feature-grid">
+          {guideTables.lessons.slice(0, 6).map((lesson) => (
+            <Link className="mcp-step" href={lesson.url} key={lesson.url}>
+              <h3>{lesson.title}</h3>
+              <p>{lesson.minutes} minutes</p>
+            </Link>
+          ))}
+        </div>
+        <div className="section-actions">
+          <Link className="button secondary" href="/docs/learn">
+            All lessons <ArrowRight aria-hidden="true" size={17} />
+          </Link>
+          <Link className="button secondary" href="/docs/learn/words">
+            Trading words
+          </Link>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="safety">
+        <div className="section-heading">
+          <h2 id="safety">Before you rely on it.</h2>
+        </div>
+        <div className="feature-grid">
+          {safetyCards.map((item) => (
+            <Link className="mcp-step" href={item.href} key={item.href}>
+              <h3>{item.label}</h3>
+              <p>{item.copy}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <ProductOverview />
 
       <section className="section" aria-labelledby="native-desk">
@@ -201,59 +273,12 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="section">
-        <div className="metric-rail" aria-label="Project facts">
-          <div className="metric-wide metric-full-md">
-            <strong>Gateway</strong>
-            <span>Broker connections use the native gateway. Adapters stay evidence-gated behind credential, ACL, and SDK checks. The terminal connects Dhan and Kotak Neo, for reading only.</span>
-          </div>
-          <div className="metric-wide metric-full-md">
-            <strong>Modes</strong>
-            <span>{BRAND_MODES_LINE}</span>
-          </div>
-          <div>
-            <strong>18</strong>
-            <span>Package surfaces across Python, React, shared UI, Rust/PyO3, and the Electron desktop shell.</span>
-          </div>
-          <div>
-            <strong>71</strong>
-            <span>Terminal widgets described by the public contributor documentation.</span>
-          </div>
-          <div className="metric-full-md">
-            <strong>AGPL</strong>
-            <span>AGPL-3.0: if you share a copy, or run a modified copy as a network service, make its source available to the people who receive or use it.</span>
-          </div>
-        </div>
-      </section>
-
-      <section className="section">
-        <div className="section-heading">
-          <h2>The site is generated from the repository.</h2>
-          <p>
-            Root docs, package READMEs, screenshots, and
-            contribution commands are generated into the site.
-          </p>
-        </div>
-        <div className="feature-grid">
-          {featureCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <article className="feature-card" key={card.title}>
-                <Icon aria-hidden="true" />
-                <h3>{card.title}</h3>
-                <p>{card.copy}</p>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
       <section className="section two-column">
         <div className="section-heading">
           <h2>Docs, API, and contribution pages.</h2>
           <p>
-            Start with product usage, move into architecture and endpoint contracts, then use the MCP
-            tools to orient local development work.
+            For people who want to read or change the code. FlintTrade is under AGPL version 3: share a copy, or
+            run a changed one as a network service, and you must offer its source to the people who use it.
           </p>
         </div>
         <div className="mcp-steps">

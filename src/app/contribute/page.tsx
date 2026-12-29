@@ -1,4 +1,5 @@
 import { ArrowRight, CheckCircle2, GitPullRequest, TestTube2 } from 'lucide-react';
+import { REPO_URL } from '@flinttrade/design-system/repository';
 import Link from 'next/link';
 
 import { SiteFooter } from '@/components/site-footer';
@@ -38,6 +39,14 @@ export default function ContributePage() {
           New features go into the Rust crates and the native desk. The Python, React and Electron
           code takes fixes until its Rust replacement lands. The public docs and MCP tools name
           the package, tests, and context for a change.
+        </p>
+
+        <p>
+          You don&rsquo;t have to write code. If you trade, read a <Link href="/docs/learn">lesson</Link> or your{' '}
+          <Link href="/docs/guide/brokers">broker&rsquo;s guide</Link> and{' '}
+          <a href={`${REPO_URL}/issues`}>tell us what is wrong</a>. Reports are public, so leave out keys, account
+          numbers and order numbers. Send a security problem{' '}
+          <a href={`${REPO_URL}/security/policy`}>in private</a> instead.
         </p>
 
         <div className="feature-grid">
