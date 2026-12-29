@@ -70,6 +70,7 @@ These are the commands CI runs:
 sh scripts/site-install.sh
 sh scripts/site-pnpm.sh run typecheck
 sh scripts/site-pnpm.sh run test
+sh scripts/check-reports.sh
 sh scripts/site-build.sh
 ```
 
@@ -111,6 +112,32 @@ FlintTrade's docs, terminal or install scripts change (`site-deploy.yml` there
 calls this repository's workflow). It needs the Actions secret
 `CLOUDFLARE_API_TOKEN`; without it, CI builds and checks the site and stops
 there.
+
+### The page that receives problem reports
+
+`reports/` is a second, separate Worker, `flinttrade-reports`. FlintTrade sends
+a problem or crash report there when the user agrees to send it. CI puts it
+online from `main`, after the site.
+
+- It accepts a report and nothing else. Nothing can be read back from it.
+- It does not look at, keep or log who sent a report. Cloudflare's own request
+  log is off for this Worker (`invocation_logs`), because it would hold the
+  sender's internet address. Keep it off, and keep `traces` off.
+- It keeps a report for 90 days, with the date it came in and no time. After
+  that, Cloudflare's own database backup still holds it for up to 7 days on the
+  free plan, or 30 on a paid one.
+- It takes at most 1,000 reports a day.
+
+The reports are in the D1 database `flinttrade-reports`. To read them, open the
+database in the Cloudflare dashboard, or sign in with Wrangler and run:
+
+```bash
+pnpm exec wrangler d1 execute flinttrade-reports --remote --config reports/wrangler.jsonc \
+  --command "SELECT day, report FROM reports ORDER BY day DESC LIMIT 20"
+```
+
+`reports/schema.sql` holds the tables. Nothing applies it by itself: after
+changing it, run `wrangler d1 execute` with `--file reports/schema.sql`.
 
 ### The site's address
 

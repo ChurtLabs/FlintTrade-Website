@@ -43,6 +43,7 @@
     "scripts/**/*.mts",
     "src/**/*.ts",
     "src/**/*.tsx",
+    "reports/**/*.ts",
     ".next/types/**/*.ts",
     ".source/**/*.ts",
     ".next/dev/types/**/*.ts"

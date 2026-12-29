@@ -8,6 +8,6 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs', 'scripts/**/*.test.mts'],
+    include: ['src/**/*.test.ts', 'reports/**/*.test.ts', 'scripts/**/*.test.mjs', 'scripts/**/*.test.mts'],
   },
 });
