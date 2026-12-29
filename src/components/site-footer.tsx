@@ -12,6 +12,7 @@ export function SiteFooter() {
         <Link href="/mcp">MCP</Link>
         <Link href="/contribute">Contribute</Link>
         <a href="/llms.txt">llms.txt</a>
+        <a href="https://www.churtlabs.workers.dev">by churtlabs</a>
       </div>
     </footer>
   );
