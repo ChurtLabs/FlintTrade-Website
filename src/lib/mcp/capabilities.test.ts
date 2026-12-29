@@ -10,6 +10,7 @@ import {
   searchDocs,
 } from './capabilities';
 import { docsIndex } from './data';
+import guide from '@/generated/guide.json';
 import { APP_VERSION, APP_VERSION_TAG } from '../version';
 
 describe('docs index generation', () => {
@@ -63,17 +64,22 @@ describe('docs index generation', () => {
     expect(brokerDocs).not.toContain(staleIndstocksPhrase);
   });
 
-  it('keeps homepage facts aligned with the audited gateway and widget state', () => {
+  it('reads homepage status and brokers from the user guide, and hard-codes no counts', () => {
     const pageSource = readFileSync(resolve(process.cwd(), 'src/app/page.tsx'), 'utf8');
 
-    expect(pageSource).toContain('<strong>71</strong>');
-    expect(pageSource).not.toContain('<strong>84</strong>');
-    expect(pageSource).toContain('Broker connections use the native gateway.');
+    expect(pageSource).not.toMatch(/<strong>\d+<\/strong>/);
+    expect(guide.status.rows.length).toBeGreaterThan(3);
+    for (const [broker] of guide.brokers.rows) {
+      const slug = broker.href?.replace('/docs/', '');
+      expect(docsIndex.docs.some((doc) => doc.slug === slug), broker.text).toBe(true);
+    }
+    for (const lesson of guide.lessons) {
+      expect(lesson.minutes, lesson.title).toBeGreaterThan(0);
+      expect(docsIndex.docs.some((doc) => doc.url === lesson.url), lesson.title).toBe(true);
+    }
     expect(pageSource).not.toContain('A broker session cannot be started from the terminal today');
     expect(pageSource).toContain('{BRAND_VALUE_LINE}');
     expect(pageSource).not.toContain('Task 9D');
-    expect(pageSource).toContain('Adapters stay evidence-gated behind credential, ACL, and SDK checks.');
-    expect(pageSource).not.toContain('<strong>84</strong>');
     expect(pageSource).not.toContain('verified native brokers');
   });
 

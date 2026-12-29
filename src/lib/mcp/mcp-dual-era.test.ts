@@ -30,8 +30,8 @@ const EXPECTED_TOOL_NAMES = [
 
 const EXPECTED_PROMPT_NAMES = [
   'plan_contribution',
-  'add_terminal_widget',
-  'add_python_feature',
+  'add_desk_screen',
+  'add_rust_feature',
   'update_docs_for_change',
 ] as const;
 

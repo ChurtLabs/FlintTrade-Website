@@ -33,7 +33,9 @@ describe('product-led homepage with the preserved signature', () => {
     expect(pageSource).toContain('section className="section hero"');
     expect(pageSource).toContain('<ProductOverview />');
     expect(pageSource).not.toContain('ProductIntroduction');
-    expect(pageSource).toContain('The site is generated from the repository.');
+    expect(pageSource).toContain('<GuideTable table="status"');
+    expect(pageSource).toContain('<GuideTable table="brokers"');
+    expect(pageSource).toContain('href: \'/docs/guide/problems\'');
     expect(pageSource).toContain('Docs, API, and contribution pages.');
     expect(pageSource).toContain('MCP for development, not trading.');
     expect(pageSource).toContain('Package index.');

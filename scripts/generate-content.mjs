@@ -114,6 +114,26 @@ const releaseDocs = listReleaseNoteFiles().map((file) => {
 });
 const releasePages = releaseDocs.map(([, slug]) => slug.replace(/^releases\//, ''));
 
+// The user guide and the lessons are read from their folders, so a new broker
+// page or lesson reaches the site without an edit here.
+const guideDocs = [
+  ['docs/guide/README.md', 'guide', 'Guide', 'What works today, and where to start'],
+  ['docs/guide/first-day.md', 'guide/first-day', 'Guide', 'Install FlintTrade, look around and try Practice'],
+  ['docs/guide/static-ip.md', 'guide/static-ip', 'Guide', 'What a fixed internet address is and how to get one'],
+  ['docs/guide/going-live.md', 'guide/going-live', 'Guide', 'What must be true before real money'],
+  ['docs/guide/problems.md', 'guide/problems', 'Guide', 'Known problems and the messages people meet'],
+  ['docs/guide/brokers/README.md', 'guide/brokers', 'Guide', 'What each broker needs, costs and offers'],
+  ...markdownNames('docs/guide/brokers').map((name) => [
+    `docs/guide/brokers/${name}.md`, `guide/brokers/${name}`, 'Guide', 'Broker guide',
+  ]),
+];
+const lessonNames = markdownNames('docs/learn/lessons');
+const learnDocs = [
+  ['docs/learn/README.md', 'learn', 'Learn', 'Short lessons for people who trade in India'],
+  ['docs/learn/words.md', 'learn/words', 'Learn', 'Trading words in plain English'],
+  ...lessonNames.map((name) => [`docs/learn/lessons/${name}.md`, `learn/${name}`, 'Learn', 'Lesson']),
+];
+
 const manualDocs = [
   {
     slug: 'mcp',
@@ -135,11 +155,23 @@ const manualDocs = [
   },
 ];
 
-const docsToGenerate = [...rootDocs, ...setupDocs, ...releaseDocs];
+/** Pages that open a folder of their own in the docs sidebar. */
+const folderPages = new Set(['guide', 'guide/brokers', 'learn']);
+
+const docsToGenerate = [...rootDocs, ...guideDocs, ...learnDocs, ...setupDocs, ...releaseDocs];
 
 const docRouteBySourcePath = new Map(
   docsToGenerate.map(([sourcePath, slug]) => [sourcePath, `/docs/${slug === 'index' ? '' : slug}`]),
 );
+docRouteBySourcePath.set('docs/learn/lessons', '/docs/learn#all-lessons');
+
+/** Every Markdown page in a FlintTrade folder except its README, in file order. */
+function markdownNames(relativePath) {
+  return readdirSync(path.join(repoRoot, relativePath))
+    .filter((file) => file.endsWith('.md') && file !== 'README.md')
+    .sort()
+    .map((file) => file.replace(/\.md$/, ''));
+}
 
 function listReleaseNoteFiles() {
   const releaseNote = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\.md$/;
@@ -197,6 +229,29 @@ function linkRewriteOptions() {
       repoSourceLinks.set(repoPath, url);
     },
   };
+}
+
+/** One value from a page's YAML front matter. Lessons keep their title there. */
+function frontmatterValue(markdown, key) {
+  const block = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
+  return block.match(new RegExp(`^${key}:\\s*(.+)$`, 'm'))?.[1].trim().replace(/^(["'])(.*)\1$/, '$2');
+}
+
+/** The first table in a page: its headings and rows, with links pointing at the site. */
+function firstTable(markdown, sourcePath) {
+  const lines = markdown.split('\n');
+  const start = lines.findIndex((line, index) => line.startsWith('|') && /^\|[\s|:-]+\|$/.test(lines[index + 1] ?? ''));
+  if (start === -1) throw new Error(`${sourcePath} has no table; the home page shows it.`);
+  const cells = (line) => line.split('|').slice(1, -1).map((cell) => {
+    const text = cell.trim();
+    const link = text.match(/^\[([^\]]+)\]\(([^)]+)\)(.*)$/);
+    if (!link) return { text: stripInlineMarkdown(text) };
+    const href = rewriteMarkdownRepositoryLinks(`](${link[2]})`, sourcePath, linkRewriteOptions()).slice(2, -1);
+    return { text: `${link[1]}${link[3]}`, href };
+  });
+  const rows = [];
+  for (let index = start + 2; lines[index]?.startsWith('|'); index += 1) rows.push(cells(lines[index]));
+  return { headings: cells(lines[start]).map((cell) => cell.text), rows };
 }
 
 function titleFromMarkdown(markdown, fallback) {
@@ -321,6 +376,8 @@ function normaliseMarkdown(markdown, sourcePath) {
 
   value = value.replace(/^(\s*)```env\b/gm, '$1```bash');
   value = value.replace(/<(\d)/g, '&lt;$1');
+  // MDX reads a bare <https://…> as a tag.
+  value = value.replace(/<(https?:\/\/[^>\s]+)>/g, '[$1]($1)');
   value = value.replace(/\]\(screenshots\/([^)]+)\)/g, '](/flinttrade/screenshots/$1)');
   value = value.replace(/\]\(docs\/screenshots\/([^)]+)\)/g, '](/flinttrade/screenshots/$1)');
   value = value.replace(/\]\(assets\/logo\.svg\)/g, '](/flinttrade/logo.svg)');
@@ -604,9 +661,22 @@ async function main() {
   const versionInfo = await readVersionInfo();
   const docs = [];
 
+  const lessons = [];
+  for (const name of lessonNames) {
+    const lesson = await readMarkdown(`docs/learn/lessons/${name}.md`);
+    const title = frontmatterValue(lesson, 'title');
+    if (!title) throw new Error(`docs/learn/lessons/${name}.md has no title.`);
+    lessons.push({ title, minutes: Number(frontmatterValue(lesson, 'minutes')), url: `/docs/learn/${name}` });
+  }
+
   for (const [sourcePath, slug, area, fallbackDescription] of docsToGenerate) {
-    const markdown = stripYamlFrontmatter(await readMarkdown(sourcePath));
-    const title = titleFromMarkdown(markdown, path.basename(slug));
+    const raw = await readMarkdown(sourcePath);
+    let markdown = stripYamlFrontmatter(raw);
+    if (slug === 'learn') {
+      const list = lessons.map(({ title, minutes, url }, index) => `${index + 1}. [${title}](${url}), ${minutes} minutes`);
+      markdown = `${markdown.trimEnd()}\n\n## All lessons\n\n${list.join('\n')}\n`;
+    }
+    const title = frontmatterValue(raw, 'title') ?? titleFromMarkdown(markdown, path.basename(slug));
     const description = descriptionFromMarkdown(markdown, fallbackDescription);
     const body = removeFirstH1(normaliseMarkdown(markdown, sourcePath));
 
@@ -622,13 +692,22 @@ async function main() {
     });
 
     await writeDocPage({
-      slug,
+      slug: folderPages.has(slug) ? `${slug}/index` : slug,
       title,
       description,
       body,
       hideDescription: shouldHidePageDescription(description, body),
     });
   }
+
+  await writeFileAtomic(
+    path.join(generatedRoot, 'guide.json'),
+    JSON.stringify({
+      status: firstTable(await readMarkdown('docs/guide/README.md'), 'docs/guide/README.md'),
+      brokers: firstTable(await readMarkdown('docs/guide/brokers/README.md'), 'docs/guide/brokers/README.md'),
+      lessons,
+    }, null, 2),
+  );
 
   for (const doc of manualDocs) {
     docs.push({
@@ -654,6 +733,8 @@ async function main() {
       title: 'FlintTrade Docs',
       pages: [
         'index',
+        'guide',
+        'learn',
         'disclaimer',
         'user-guide',
         'faq',
@@ -678,6 +759,14 @@ async function main() {
       ],
     }, null, 2),
   );
+
+  for (const [folder, title, pages] of [
+    ['guide', 'Guide', ['first-day', 'brokers', 'static-ip', 'going-live', 'problems']],
+    ['guide/brokers', 'Brokers', markdownNames('docs/guide/brokers')],
+    ['learn', 'Learn', ['words', ...lessonNames]],
+  ]) {
+    await writeFileAtomic(path.join(contentRoot, folder, 'meta.json'), JSON.stringify({ title, pages }, null, 2));
+  }
 
   await writeFileAtomic(
     path.join(contentRoot, 'setup', 'meta.json'),

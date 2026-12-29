@@ -253,21 +253,22 @@ export function registerFlintDocsMcp(server: McpServer): void {
   );
 
   server.registerPrompt(
-    'add_terminal_widget',
+    'add_desk_screen',
     {
-      title: 'Add a terminal widget',
-      description: 'Guide an agent through adding a React terminal widget.',
-      argsSchema: z.object({ widget_name: z.string().min(1) }),
+      title: 'Add a native desk screen',
+      description: 'Guide an agent through adding a screen to the native Rust desk.',
+      argsSchema: z.object({ screen_name: z.string().min(1) }),
     },
-    ({ widget_name }) => ({
+    ({ screen_name }) => ({
       messages: [{
         role: 'user',
         content: {
           type: 'text',
           text: [
-            `Plan a FlintTrade terminal widget named ${widget_name}.`,
-            'Use docs/DEVELOPER_GUIDE.md and packages/apps/terminal/README.md.',
-            'Keep the widget functional, registered as a FlexLayout panel, tested with Vitest, and visually consistent with the existing terminal.',
+            `Plan a FlintTrade desk screen named ${screen_name}.`,
+            'New screens go into apps/desk. Use apps/desk/README.md, and keep the numbers and wording in crates/view.',
+            'The React terminal in packages/apps/terminal takes fixes only.',
+            'Start validation with cargo test --locked inside apps/desk.',
           ].join('\n'),
         },
       }],
@@ -275,21 +276,21 @@ export function registerFlintDocsMcp(server: McpServer): void {
   );
 
   server.registerPrompt(
-    'add_python_feature',
+    'add_rust_feature',
     {
-      title: 'Add a Python feature',
-      description: 'Guide an agent through adding a scoped Python package feature.',
-      argsSchema: z.object({ package_name: z.string().min(1), goal: z.string().min(1) }),
+      title: 'Add a Rust feature',
+      description: 'Guide an agent through adding a scoped feature to one Rust crate.',
+      argsSchema: z.object({ crate_name: z.string().min(1), goal: z.string().min(1) }),
     },
-    ({ package_name, goal }) => ({
+    ({ crate_name, goal }) => ({
       messages: [{
         role: 'user',
         content: {
           type: 'text',
           text: [
-            `Plan a Python feature in packages/${package_name}: ${goal}`,
-            'Use package README context, public type hints, Google-style docstrings, Ruff, and focused pytest coverage.',
-            `Start validation with python -m pytest packages/${package_name}/tests/ -v --import-mode=importlib.`,
+            `Plan a feature in crates/${crate_name}: ${goal}`,
+            'Use docs/RUST.md for what each crate owns and its rules. The Python packages take fixes only.',
+            `Start validation with cargo test -p flinttrade-${crate_name}, then cargo xtask check.`,
           ].join('\n'),
         },
       }],

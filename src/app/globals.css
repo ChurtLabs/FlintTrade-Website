@@ -943,6 +943,58 @@ kbd {
   line-height: 1.6;
 }
 
+.guide-table {
+  overflow-x: auto;
+  border: 1px solid var(--site-line);
+  border-radius: var(--site-radius);
+  background: var(--site-panel);
+  backdrop-filter: blur(18px);
+}
+
+.guide-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.guide-table th,
+.guide-table td {
+  padding: 14px 18px;
+  vertical-align: top;
+}
+
+.guide-table thead th {
+  color: var(--site-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.guide-table tbody tr {
+  border-top: 1px solid var(--site-line);
+}
+
+.guide-table tbody th {
+  color: var(--site-foreground);
+  font-weight: 600;
+}
+
+.guide-table tbody th a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-block: -11px;
+  color: var(--site-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.guide-table td {
+  color: var(--site-muted);
+}
+
 .install-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -188,6 +188,12 @@ export default async function DownloadPage() {
       <SiteHeader />
       <section className="subpage">
         <h1>Install FlintTrade.</h1>
+        <p>
+          You can look around and learn the app today. Practice is only partly working and Live is locked for
+          everyone, so don&rsquo;t install it to trade yet. See{' '}
+          <Link href="/docs/guide">what works</Link> and the{' '}
+          <Link href="/docs/guide/problems">known problems</Link>.
+        </p>
 
         <section aria-labelledby="source-install">
           <h2 id="source-install">Run it from source</h2>
@@ -208,7 +214,9 @@ export default async function DownloadPage() {
               </pre>
               <p className="code-panel-note">
                 Run one command per line. Then open http://127.0.0.1:5100 and complete Setup; no .env file is
-                required. Details: <Link href="/docs/setup/install-options">Install options</Link>.
+                required. New to a terminal? <Link href="/docs/guide/first-day">Your first day</Link> goes
+                through it step by step. Details:{' '}
+                <Link href="/docs/setup/install-options">Install options</Link>.
               </p>
             </div>
           </div>

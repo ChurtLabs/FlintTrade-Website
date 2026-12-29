@@ -34,11 +34,12 @@ describe('marketing primary nav on narrow phones', () => {
 
   it('keeps every primary destination, including Contribute, in the header', () => {
     const required = [
+      { href: '/docs/guide', label: 'Guide' },
+      { href: '/docs/learn', label: 'Learn' },
+      { href: '/docs/guide/brokers', label: 'Brokers' },
       { href: '/download', label: 'Download' },
       { href: '/demo-app/welcome', label: 'Demo (example data)' },
       { href: '/docs', label: 'Docs' },
-      { href: '/api-reference', label: 'API' },
-      { href: '/mcp', label: 'MCP' },
       { href: '/contribute', label: 'Contribute' },
     ];
 
