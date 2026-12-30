@@ -1,0 +1,29 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // Receives FlintTrade's problem and crash reports. See the README.
+  "name": "flinttrade-reports",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-29",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "flinttrade-reports",
+      "database_id": "1ed7fb19-8139-4dcd-b82b-eaaba33ea14a"
+    }
+  ],
+  "ratelimits": [
+    { "name": "FLOOD", "namespace_id": "7401", "simple": { "limit": 60, "period": 60 } }
+  ],
+  // Deletes old reports every night, 02:17 in India.
+  "triggers": { "crons": ["47 20 * * *"] },
+  "observability": {
+    "logs": {
+      "enabled": true,
+      // The request log holds the sender's internet address. Keep it off.
+      "invocation_logs": false
+    },
+    "traces": { "enabled": false }
+  }
+}

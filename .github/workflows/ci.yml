@@ -91,6 +91,11 @@ jobs:
           pnpm exec wrangler dev --port 8787 > wrangler-dev.log 2>&1 &
           for _ in $(seq 60); do curl -fso /dev/null http://127.0.0.1:8787/ && break; sleep 1; done
           node scripts/check-site.mjs http://127.0.0.1:8787 || { cat wrangler-dev.log; exit 1; }
+      - name: Start the page that receives problem reports and send it one
+        # Runs called from FlintTrade read this file at a pinned commit, and
+        # nothing FlintTrade changes ends up in this Worker.
+        if: github.repository == 'churtlabs/FlintTrade-Website'
+        run: sh scripts/check-reports.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'workflow_dispatch'
         with:
@@ -121,3 +126,14 @@ jobs:
           done
           echo "::error::The site is online, but the live check still fails after two minutes."
           exit 1
+      # After the site, so a fault here never holds the site back.
+      - name: Put the page that receives problem reports online
+        if: env.DEPLOY == 'true' && github.repository == 'churtlabs/FlintTrade-Website'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::CLOUDFLARE_API_TOKEN is not set, so the page was not put online."
+            exit 0
+          fi
+          pnpm exec wrangler deploy --config reports/wrangler.jsonc

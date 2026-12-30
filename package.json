@@ -14,6 +14,7 @@
     "build": "next build --webpack && node scripts/audit-scroll-world-bundle.mjs && tsx scripts/finish-static-site.mts",
     "start": "wrangler dev",
     "deploy": "wrangler deploy",
+    "deploy:reports": "wrangler deploy --config reports/wrangler.jsonc",
     "pretypecheck": "npm run generate:content",
     "typecheck": "tsc --noEmit",
     "pretest": "npm run generate:content",
