@@ -116,8 +116,13 @@ const releasePages = releaseDocs.map(([, slug]) => slug.replace(/^releases\//, '
 
 // The user guide and the lessons are read from their folders, so a new broker
 // page or lesson reaches the site without an edit here.
+const guidePageNames = markdownNames('docs/guide');
 const guideDocs = [
   ['docs/guide/README.md', 'guide', 'Guide', 'What works today, and where to start'],
+  // FlintTrade adds this page on its own, so the site also builds without it.
+  ...(guidePageNames.includes('new-desk')
+    ? [['docs/guide/new-desk.md', 'guide/new-desk', 'Guide', 'Pictures of the new native app, which is not released yet']]
+    : []),
   ['docs/guide/first-day.md', 'guide/first-day', 'Guide', 'Install FlintTrade, look around and try Practice'],
   ['docs/guide/static-ip.md', 'guide/static-ip', 'Guide', 'What a fixed internet address is and how to get one'],
   ['docs/guide/going-live.md', 'guide/going-live', 'Guide', 'What must be true before real money'],
@@ -378,6 +383,8 @@ function normaliseMarkdown(markdown, sourcePath) {
   value = value.replace(/<(\d)/g, '&lt;$1');
   // MDX reads a bare <https://…> as a tag.
   value = value.replace(/<(https?:\/\/[^>\s]+)>/g, '[$1]($1)');
+  // The guide's pages sit one folder down, so they reach the same folder with `../`.
+  value = value.replace(/\]\(\.\.\/screenshots\/([^)]+)\)/g, '](/flinttrade/screenshots/$1)');
   value = value.replace(/\]\(screenshots\/([^)]+)\)/g, '](/flinttrade/screenshots/$1)');
   value = value.replace(/\]\(docs\/screenshots\/([^)]+)\)/g, '](/flinttrade/screenshots/$1)');
   value = value.replace(/\]\(assets\/logo\.svg\)/g, '](/flinttrade/logo.svg)');
@@ -761,7 +768,10 @@ async function main() {
   );
 
   for (const [folder, title, pages] of [
-    ['guide', 'Guide', ['first-day', 'brokers', 'static-ip', 'going-live', 'problems']],
+    ['guide', 'Guide', [
+      'first-day', 'brokers', 'static-ip', 'going-live', 'problems',
+      ...(guidePageNames.includes('new-desk') ? ['new-desk'] : []),
+    ]],
     ['guide/brokers', 'Brokers', markdownNames('docs/guide/brokers')],
     ['learn', 'Learn', ['words', ...lessonNames]],
   ]) {

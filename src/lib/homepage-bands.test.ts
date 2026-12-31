@@ -170,7 +170,13 @@ describe('native desk section', () => {
     expect(section).toContain('A native desk is being built.');
     expect(section).toMatch(/not\s+released/);
     expect(section).toContain('None is available yet.');
-    expect(section).not.toMatch(/href=|App Store|Play Store/);
+    // The one link is to the guide's pictures.
+    expect(section.match(/href="[^"]*"/g)).toEqual(['href="/docs/guide/new-desk"']);
+    expect(section).not.toMatch(/App Store|Play Store/);
+  });
+
+  it('says its picture shows made-up prices', () => {
+    expect(section).toMatch(/<figcaption>[\s\S]*made up[\s\S]*<\/figcaption>/);
   });
 });
 

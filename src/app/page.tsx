@@ -1,5 +1,6 @@
 import { BRAND_SLOGAN_SENTENCE, BRAND_SLOGAN_WORDS, BRAND_VALUE_LINE, BRAND_WORDMARK, LogoIcon } from '@flinttrade/design-system/brand';
 import { ArrowRight, ExternalLink, TerminalSquare } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 
 import { GuideTable, guideTables } from '@/components/guide-table';
@@ -256,6 +257,23 @@ export default function HomePage() {
             FlintTrade is moving to one native Rust app. Its desk is in development, runs from source only, and is
             not released. The views above are today&rsquo;s browser terminal, which it will replace.
           </p>
+        </div>
+        <figure className="product-figure desk-figure">
+          <Image
+            src="/product/new-desk.webp"
+            alt="The new desk's Scalper in Practice: a call, its future and a put on three charts, with Buy and Sell under each option and one open Practice position beside them"
+            width={1440}
+            height={900}
+            sizes="(max-width: 768px) 100vw, 1180px"
+          />
+          <figcaption>
+            The new desk in Practice, connected to a pretend broker. The prices, the account and the result are made up.
+          </figcaption>
+        </figure>
+        <div className="product-links">
+          <Link href="/docs/guide/new-desk">
+            More pictures, and what works so far <ArrowRight size={16} aria-hidden="true" />
+          </Link>
         </div>
         <div className="feature-grid">
           <article className="feature-card">

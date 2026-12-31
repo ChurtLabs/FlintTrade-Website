@@ -160,6 +160,15 @@ html {
   background: var(--site-surface-card);
 }
 
+/* The desk's own window is 16:10. */
+.desk-figure img {
+  aspect-ratio: 16 / 10;
+}
+
+.desk-figure + .product-links {
+  margin-bottom: 28px;
+}
+
 .product-figure figcaption {
   margin-top: 12px;
   max-width: 80ch;
