@@ -3,7 +3,7 @@
   // One Worker for the whole site. `sh scripts/site-build.sh` fills out/ first.
   // To serve the site from a bought domain, add it here as a custom domain:
   //   "routes": [{ "pattern": "example.dev", "custom_domain": true }]
-  // The address printed on the pages is FlintTrade's flint.toml site_url.
+  // and change `homepage` in package.json, which the pages print.
   "name": "flinttrade",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-17",
@@ -16,7 +16,7 @@
     "not_found_handling": "404-page",
     // Everything else is a file, which Cloudflare serves free and unlimited
     // without running the Worker.
-    "run_worker_first": ["/api/*", "/demo-app", "/demo-app/*", "!/demo-app/assets/*"]
+    "run_worker_first": ["/api/*"]
   },
   "observability": { "enabled": true }
 }

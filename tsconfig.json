@@ -26,12 +26,6 @@
       "@/*": [
         "./src/*"
       ],
-      "@flinttrade/design-system": [
-        "./.flinttrade/packages/core/design-system/src/index.ts"
-      ],
-      "@flinttrade/design-system/*": [
-        "./.flinttrade/packages/core/design-system/src/*"
-      ],
       "collections/*": [
         "./.source/*"
       ]

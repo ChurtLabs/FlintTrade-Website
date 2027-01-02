@@ -1,13 +1,6 @@
 'use client';
 
-/**
- * HeroCinematic — backdrop parity with the terminal's WelcomeRoute.
- *
- * Ports the terminal's CinematicBackdrop: three canvas particle layers
- * (drift / pulse / float, same seeds, quantities and opacities) plus the
- * seeded Meteors field (18 streaks). Colours come from the site theme
- * variables so dark and light modes match the app's Graphite theme.
- */
+/** The moving backdrop of the home page: particles and meteors. */
 
 import { useTheme } from 'next-themes';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -26,7 +19,7 @@ interface ParticleState {
   size: number;
 }
 
-/** Same LCG as the terminal components — keeps layouts deterministic. */
+/** The same numbers every time, so the picture is the same on every visit. */
 function createSeededRandom(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -73,7 +66,6 @@ function ParticleLayer({ quantity, colors, sizeRange, behavior, seed, opacity }:
     let animationId: number | null = null;
     let isIntersecting = true;
     let isDocumentVisible = !document.hidden;
-    let isWebGLActive = document.documentElement.classList.contains('ft-scroll-world-on');
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const random = createSeededRandom(seed);
 
@@ -158,8 +150,7 @@ function ParticleLayer({ quantity, colors, sizeRange, behavior, seed, opacity }:
 
     function syncAnimation() {
       if (!canvas) return;
-      const shouldRun = isIntersecting && isDocumentVisible && !isWebGLActive;
-      canvas.dataset.animationState = shouldRun ? 'running' : 'paused';
+      const shouldRun = isIntersecting && isDocumentVisible;
       if (shouldRun) {
         lastTime = performance.now();
         startAnimation();
@@ -185,29 +176,16 @@ function ParticleLayer({ quantity, colors, sizeRange, behavior, seed, opacity }:
       isDocumentVisible = !document.hidden;
       syncAnimation();
     };
-    const handleWebGLReady = () => {
-      isWebGLActive = true;
-      syncAnimation();
-    };
-    const handleWebGLFallback = () => {
-      isWebGLActive = false;
-      syncAnimation();
-    };
 
     window.addEventListener('resize', handleResize);
     document.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('ft-scroll-world-ready', handleWebGLReady);
-    window.addEventListener('ft-scroll-world-fallback', handleWebGLFallback);
 
     return () => {
       stopAnimation();
       observer.disconnect();
       window.removeEventListener('resize', handleResize);
       document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('ft-scroll-world-ready', handleWebGLReady);
-      window.removeEventListener('ft-scroll-world-fallback', handleWebGLFallback);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quantity, colors.join(','), sizeRange[0], sizeRange[1], behavior, seed]);
 
   return <canvas ref={canvasRef} className="site-particles" style={{ opacity }} aria-hidden="true" />;
@@ -244,10 +222,7 @@ function MeteorField({ number = 18, seed = 8_021 }: { number?: number; seed?: nu
   );
 }
 
-// Per-mode drift palettes mirroring the Graphite theme in the terminal's
-// cinematicThemes.ts. Constants (rather than reading the CSS variables)
-// because next-themes flips the html class in an effect AFTER consumers
-// render — a getComputedStyle read here would lag one toggle behind.
+// Constants, because next-themes changes the html class after this renders.
 const DRIFT_COLORS: Record<string, string[]> = {
   dark: ['#22c55e', '#86efac', '#38bdf8'],
   light: ['#16a34a', '#22c55e', '#4ade80'],
@@ -268,7 +243,6 @@ export function HeroCinematic() {
 
   return (
     <>
-      {/* Same three layers as the terminal CinematicBackdrop. */}
       <ParticleLayer quantity={110} colors={driftColors} sizeRange={[0.8, 2.2]} behavior="drift" seed={19_841} opacity={0.45} />
       <ParticleLayer quantity={36} colors={['#ffffff']} sizeRange={[1.1, 2.8]} behavior="pulse" seed={7_721} opacity={0.25} />
       <ParticleLayer quantity={42} colors={['#22c55e', '#38bdf8', '#a3e635']} sizeRange={[0.4, 1.3]} behavior="float" seed={3_109} opacity={0.3} />

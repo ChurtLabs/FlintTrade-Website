@@ -1,106 +1,42 @@
-import { Cable, LockKeyhole, Search, TerminalSquare } from 'lucide-react';
-import Link from 'next/link';
-
+import { CodePanel } from '@/components/code-panel';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
-import { DOCS_MCP_PROMPT_NAMES, DOCS_MCP_TOOL_NAMES } from '@/lib/mcp/capabilities';
-import { SITE_ORIGIN, hostedMcpUrl } from '@/lib/site-origin';
-
-const resources = [
-  'flinttrade://docs/index',
-  'flinttrade://docs/{slug}',
-  'flinttrade://packages',
-  'flinttrade://packages/{name}',
-  'flinttrade://contributing',
-  'flinttrade://commands',
-];
+import { MCP_URL } from '@/lib/site';
 
 export const metadata = {
-  title: 'Docs MCP',
-  description: 'Read-only MCP server for FlintTrade docs, package orientation, and contribution workflows.',
+  title: 'Docs for AI assistants',
+  description: 'A read-only MCP server with FlintTrade’s guide, lessons and developer docs.',
 };
 
-export default function McpPage() {
-  const mcpUrl = hostedMcpUrl(SITE_ORIGIN);
+const config = (server: object) => JSON.stringify({ mcpServers: { 'flinttrade-docs': server } }, null, 2);
 
+export default function McpPage() {
   return (
     <main className="site-shell">
       <SiteHeader />
       <section className="subpage">
-        <h1>Docs MCP for FlintTrade contributors.</h1>
+        <h1>Docs for AI assistants.</h1>
         <p>
-          Use the hosted endpoint for public docs assistants or the local stdio command inside a cloned repo.
-          This MCP surface is read-only and intentionally separate from FlintTrade broker-workflow automation.
+          This MCP server lets an assistant search and read FlintTrade&rsquo;s guide, lessons and developer docs, and
+          ask which crate a file belongs to. It only reads documentation. It can&rsquo;t see an account or a broker,
+          and it can&rsquo;t place an order.
         </p>
-
-        <div className="feature-grid">
-          <article className="feature-card">
-            <Search aria-hidden="true" />
-            <h3>Search and read docs</h3>
-            <p>Query root docs, setup guides, release notes, and package README content from one generated index.</p>
-          </article>
-          <article className="feature-card">
-            <TerminalSquare aria-hidden="true" />
-            <h3>Plan contribution work</h3>
-            <p>Ask for path explanations, package maps, test recommendations, and change planning prompts.</p>
-          </article>
-          <article className="feature-card">
-            <LockKeyhole aria-hidden="true" />
-            <h3>No order powers</h3>
-            <p>Broker auth, account state, funds, order IDs, and order placement are not registered here.</p>
-          </article>
-        </div>
-
         <div className="stack">
-          <div className="code-panel">
-            <header>
-              <span>Hosted Streamable HTTP</span>
-              <span>/api/mcp</span>
-            </header>
-            <pre>{`{
-  "mcpServers": {
-    "flinttrade-docs": {
-      "url": "${mcpUrl}"
-    }
-  }
-}`}</pre>
-          </div>
-
-          <div className="code-panel">
-            <header>
-              <span>Local stdio</span>
-              <span>repo-aware</span>
-            </header>
-            <pre>{`{
-  "mcpServers": {
-    "flinttrade-local": {
-      "command": "npm",
-      "args": ["run", "mcp:stdio"],
-      "cwd": "/path/to/FlintTrade-Website"
-    }
-  }
-}`}</pre>
-          </div>
+          <CodePanel title="Over the internet" code={config({ url: MCP_URL })} />
+          <CodePanel
+            title="From a clone of the website"
+            code={config({ command: 'npm', args: ['run', 'mcp:stdio'], cwd: '/path/to/FlintTrade-Website' })}
+          />
         </div>
-
-        <section className="section-heading">
-          <h2>Registered tools</h2>
-          <p>{DOCS_MCP_TOOL_NAMES.join(', ')}</p>
-        </section>
-
-        <section className="section-heading">
-          <h2>Resources</h2>
-          <p>{resources.join(', ')}</p>
-        </section>
-
-        <section className="section-heading">
-          <h2>Prompts</h2>
-          <p>{DOCS_MCP_PROMPT_NAMES.join(', ')}</p>
-        </section>
-
-        <Link className="button primary" href="/docs/mcp">
-          Read generated MCP docs <Cable aria-hidden="true" size={17} />
-        </Link>
+        <h2>Tools</h2>
+        <p>
+          <code>search_docs</code>, <code>get_doc</code>, <code>list_crates</code> and <code>explain_path</code>. Every
+          page is also a resource at <code>flinttrade://docs/&#123;slug&#125;</code>.
+        </p>
+        <p>
+          For plain text, take <a href="/llms.txt">llms.txt</a>, or <a href="/llms-full.txt">llms-full.txt</a> with
+          every page in it.
+        </p>
       </section>
       <SiteFooter />
     </main>

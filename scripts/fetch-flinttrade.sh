@@ -1,35 +1,20 @@
 #!/bin/sh
-# Fetch the FlintTrade source the site is built from into .flinttrade/.
+# Put a shallow checkout of FlintTrade in .flinttrade/. The docs are read there.
 #
-# The site lives in its own repository, but its docs, brand copy, repository
-# identity and the terminal demo all come from churtlabs/FlintTrade. This script
-# puts one shallow checkout of that public repository at a single ref next to
-# the site, and everything else reads from there.
-#
-# FLINTTRADE_REF picks the ref: a branch, a tag or a full commit SHA. It
-# defaults to main. Set it in CI or in the shell to build against
-# a pinned commit instead.
-#
-# If .flinttrade is a symbolic link, it is left alone. That is the way to work
-# against a local FlintTrade checkout: `ln -s ../FlintTrade .flinttrade`.
+# FLINTTRADE_REF picks a branch, a tag or a full commit SHA; the default is main.
+# A symbolic link is left alone: `ln -s ../FlintTrade .flinttrade` builds the
+# site from your own checkout.
 set -eu
-
-site_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-dest="$site_root/.flinttrade"
+cd "$(dirname -- "$0")/.."
 ref=${FLINTTRADE_REF:-main}
-url=https://github.com/churtlabs/FlintTrade.git
 
-if [ -L "$dest" ]; then
-	echo "[fetch-flinttrade] .flinttrade is a symbolic link; using it as is."
+if [ -L .flinttrade ]; then
+	echo "[fetch-flinttrade] .flinttrade is a symbolic link; using it as it is."
 	exit 0
 fi
 
-rm -rf "$dest"
-git init -q "$dest"
-git -C "$dest" remote add origin "$url"
-# One commit, no tags: the site needs the tree at this ref and its commit date,
-# not the history.
-git -C "$dest" -c protocol.version=2 fetch -q --depth 1 --no-tags origin "$ref"
-git -C "$dest" -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
-
-echo "[fetch-flinttrade] $ref -> $(git -C "$dest" rev-parse HEAD)"
+rm -rf .flinttrade
+git init -q .flinttrade
+git -C .flinttrade fetch -q --depth 1 --no-tags https://github.com/churtlabs/FlintTrade.git "$ref"
+git -C .flinttrade -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
+echo "[fetch-flinttrade] $ref is $(git -C .flinttrade rev-parse HEAD)"

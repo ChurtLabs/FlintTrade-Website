@@ -7,11 +7,9 @@ export function SiteFooter() {
       <div>
         <Link href="/docs/guide/problems">Known problems</Link>
         <Link href="/docs/disclaimer">Disclaimer</Link>
-        <Link href="/docs/desktop">Desktop App</Link>
-        <Link href="/api-reference">API</Link>
-        <Link href="/mcp">MCP</Link>
+        <Link href="/download">Download</Link>
         <Link href="/contribute">Contribute</Link>
-        <a href="/llms.txt">llms.txt</a>
+        <Link href="/mcp">For AI assistants</Link>
         <a href="https://www.churtlabs.workers.dev">by churtlabs</a>
       </div>
     </footer>

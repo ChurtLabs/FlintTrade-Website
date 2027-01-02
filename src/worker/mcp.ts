@@ -1,24 +1,6 @@
-import { createFlintDocsMcpHttpHandler } from '@/lib/mcp/registry';
-import { APP_VERSION } from '@/lib/version';
+import { createMcpHandler } from 'mcp-handler';
 
-/**
- * Stateless dual-era docs MCP HTTP surface.
- * Callable handler (not `.fetch`); each request gets a fresh registration
- * via mcp-handler@2.1 + @modelcontextprotocol/server@2.0.0.
- */
-const handler = createFlintDocsMcpHttpHandler({
-  name: 'flinttrade-docs',
-  version: APP_VERSION,
-});
+import { registerDocsMcp, serverInfo } from '@/lib/mcp/registry';
 
-export async function GET(request: Request): Promise<Response> {
-  return handler(request);
-}
-
-export async function POST(request: Request): Promise<Response> {
-  return handler(request);
-}
-
-export async function DELETE(request: Request): Promise<Response> {
-  return handler(request);
-}
+/** The docs MCP over HTTP. It keeps nothing between requests. */
+export const handle: (request: Request) => Promise<Response> = createMcpHandler(registerDocsMcp, { serverInfo });

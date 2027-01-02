@@ -27,7 +27,7 @@ function expect(condition, message) {
 /** out/docs/faq.html is served as /docs/faq. */
 const pages = readdirSync(outDir, { recursive: true })
   .map((file) => String(file).split(path.sep).join('/'))
-  .filter((file) => file.endsWith('.html') && !file.startsWith('demo-app/') && !/^(_not-found|404)/.test(file))
+  .filter((file) => file.endsWith('.html') && !/^(_not-found|404)/.test(file))
   .map((file) => `/${file.replace(/(^|\/)index\.html$/, '').replace(/\.html$/, '')}`);
 
 async function checkPage(page) {
@@ -45,7 +45,8 @@ await Promise.all(Array.from({ length: 8 }, async () => {
 
 const redirects = readFileSync(path.join(outDir, '_redirects'), 'utf8').trim().split('\n').map((line) => line.split(' '));
 for (const [from, to, code] of redirects) {
-  const { status, headers } = await ask(from);
+  // A rule that ends in * stands for everything below.
+  const { status, headers } = await ask(from.replace('*', 'x'));
   expect(status === Number(code), `${from}: ${status}, expected ${code}`);
   expect(headers.get('location') === to, `${from}: goes to ${headers.get('location')}`);
 }
@@ -53,28 +54,13 @@ for (const [from, to, code] of redirects) {
 const missing = await ask('/no-such-page');
 expect(missing.status === 404 && missing.body.includes('Page not found'), `/no-such-page: ${missing.status}`);
 
-for (const address of ['/demo-app', '/demo-app/welcome', '/demo-app/terminal']) {
-  const { status, headers, body } = await ask(address, { headers: { 'Sec-Fetch-Mode': 'navigate' } });
-  expect(status === 200 && body.includes('/demo-app/assets/'), `${address}: ${status}, not the demo`);
-  const policy = headers.get('content-security-policy') ?? '';
-  expect(policy.includes("script-src 'self';") && !policy.includes('report-uri'), `${address}: wrong policy ${policy}`);
-}
-const demoAsset = (await ask('/demo-app/welcome')).body.match(/\/demo-app\/assets\/[^"]+\.js/)?.[0];
-const asset = await ask(demoAsset ?? '/demo-app/assets/none.js');
-expect(asset.status === 200 && asset.headers.get('cache-control')?.includes('immutable'), `${demoAsset}: ${asset.status}`);
-
 const search = await ask('/search-index.json');
 expect(search.status === 200 && search.headers.get('content-type')?.includes('json'), `/search-index.json: ${search.status}`);
 
-for (const file of ['/llms.txt', '/llms-full.txt', '/flinttrade/logo.svg', '/product/trading.webp', '/desktop-releases.json']) {
+for (const file of ['/llms.txt', '/llms-full.txt', '/flinttrade/logo.svg']) {
   const { status } = await ask(file);
   expect(status === 200, `${file}: ${status}`);
 }
-
-// 200 with a release, or 404 while no installer release is published.
-const release = await ask('/api/desktop-release');
-expect([200, 404].includes(release.status), `/api/desktop-release: ${release.status} ${release.body}`);
-expect(release.headers.get('access-control-allow-origin') === '*', '/api/desktop-release: no CORS header');
 
 const report = await ask('/api/csp-report', {
   method: 'POST',
@@ -92,11 +78,11 @@ const hello = await call('initialize', {
   protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'check-site', version: '1' },
 });
 expect(hello.status === 200 && hello.body.includes('flinttrade-docs'), `/api/mcp initialize: ${hello.status}`);
-const found = await call('tools/call', { name: 'search_docs', arguments: { query: 'practice mode' } });
+const found = await call('tools/call', { name: 'search_docs', arguments: { query: 'practice' } });
 expect(found.status === 200 && found.body.includes('highlights'), `/api/mcp search_docs: ${found.status}`);
 
 if (problems.length > 0) {
   console.error(`[check-site] ${origin}: ${problems.length} problems\n${problems.map((line) => `  - ${line}`).join('\n')}`);
   process.exit(1);
 }
-console.log(`[check-site] ${origin}: ${pages.length} pages, ${redirects.length} redirects, demo, search and API as expected`);
+console.log(`[check-site] ${origin}: ${pages.length} pages, ${redirects.length} redirects, search and API as expected`);

@@ -1,10 +1,6 @@
 'use client';
 
-/**
- * ThemeToggle — dark / light / system pill, identical in behaviour and
- * look to the terminal WelcomeRoute's ThemeToggle. Backed by next-themes
- * (provided by the fumadocs RootProvider).
- */
+/** Dark, light, or what the computer uses. */
 
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';

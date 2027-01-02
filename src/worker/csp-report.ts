@@ -1,5 +1,3 @@
-import { logger } from "@/lib/logger";
-
 const MAX_REPORT_BYTES = 4 * 1024; // 4 KB upper bound
 
 interface CspReport {
@@ -82,8 +80,8 @@ export async function POST(req: Request) {
     // full source-file (all may contain sensitive paths or attacker payloads).
   };
 
-  // 5) Structured logger (not console.warn) so violations reach the operator's sink.
-  logger.warn("csp.violation", safe);
+  // 5) One JSON line in the Worker's log.
+  console.warn(JSON.stringify({ event: "csp.violation", ...safe }));
 
   return Response.json({ ok: true });
 }
