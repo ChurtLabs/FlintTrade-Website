@@ -1,15 +1,10 @@
-import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/page';
+import { DocsBody, DocsPage, DocsTitle } from 'fumadocs-ui/page';
 import { notFound } from 'next/navigation';
 
 import { getMDXComponents } from '@/components/mdx';
-import { shouldRenderDocsDescription } from '@/lib/docs-description';
 import { source } from '@/lib/source';
 
-type PageProps = {
-  params: Promise<{
-    slug?: string[];
-  }>;
-};
+type PageProps = { params: Promise<{ slug?: string[] }> };
 
 export const dynamicParams = false;
 
@@ -18,33 +13,18 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps) {
-  const { slug } = await params;
-  const page = source.getPage(slug);
-
-  if (!page) return {};
-
-  return {
-    title: page.data.title,
-    description: page.data.description,
-  };
+  const page = source.getPage((await params).slug);
+  return page ? { title: page.data.title, description: page.data.description } : {};
 }
 
 export default async function DocsSlugPage({ params }: PageProps) {
-  const { slug } = await params;
-  const page = source.getPage(slug);
-
+  const page = source.getPage((await params).slug);
   if (!page) notFound();
 
   const MDXContent = page.data.body;
-  const showDescription = shouldRenderDocsDescription({
-    description: page.data.description,
-    hideDescription: page.data.hideDescription,
-  });
-
   return (
     <DocsPage toc={page.data.toc}>
       <DocsTitle>{page.data.title}</DocsTitle>
-      {showDescription ? <DocsDescription>{page.data.description}</DocsDescription> : null}
       <DocsBody>
         <MDXContent components={getMDXComponents()} />
       </DocsBody>

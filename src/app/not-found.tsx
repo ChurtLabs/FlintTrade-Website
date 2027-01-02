@@ -8,7 +8,7 @@ export default function NotFound() {
       <SiteHeader />
       <section className="subpage">
         <h1>Page not found</h1>
-        <p>The page may have moved as the public docs site is generated from the repository docs.</p>
+        <p>It may have moved, or it described an older FlintTrade.</p>
         <Link className="button primary" href="/docs">
           Open docs
         </Link>

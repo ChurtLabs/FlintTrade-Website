@@ -3,17 +3,14 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
 import {
-  DEMO_CSP,
-  HEADERS_FILE,
   SITE_CSP,
   addPagePolicy,
   assertFitsFreePlan,
   inlineScriptHashes,
+  neededRedirects,
   redirectsFile,
-  siteRedirects,
 } from './finish-static-site.mjs';
 
-const SHA = '0123456789abcdef0123456789abcdef01234567';
 const hash = (text: string) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`;
 
 describe('page script policy', () => {
@@ -40,47 +37,17 @@ describe('page script policy', () => {
   });
 });
 
-describe('headers', () => {
-  it('keeps every page and the demo out of frames, and the demo free of inline scripts', () => {
-    for (const csp of [SITE_CSP, DEMO_CSP]) {
-      expect(csp).toContain("frame-ancestors 'none'");
-      expect(csp).toContain("object-src 'none'");
-      expect(csp).not.toContain('unsafe-eval');
-      expect(csp).not.toContain('vercel');
-    }
-    expect(DEMO_CSP).toContain("script-src 'self';");
-    expect(SITE_CSP).toContain('report-uri /api/csp-report');
-  });
-
-  it('replaces the site policy for the demo instead of adding to it', () => {
-    expect(HEADERS_FILE).toMatch(/\/demo-app\/\*\n {2}! Content-Security-Policy\n {2}Content-Security-Policy: /);
-  });
+it('keeps every page out of frames and plugins', () => {
+  expect(SITE_CSP).toContain("frame-ancestors 'none'");
+  expect(SITE_CSP).toContain("object-src 'none'");
+  expect(SITE_CSP).not.toContain('unsafe-eval');
 });
 
 describe('redirects', () => {
-  const lines = redirectsFile(siteRedirects(SHA, { 'scripts/install/': 'https://github.com/x/tree/main/scripts/install' })).split('\n');
-
-  it('serves the install scripts from the exact FlintTrade commit', () => {
-    for (const name of ['install', 'web-install', 'uninstall']) {
-      for (const type of ['sh', 'ps1']) {
-        expect(lines.filter((line) => line.startsWith(`/${name}.${type} `))).toEqual([
-          expect.stringMatching(new RegExp(`/${SHA}/scripts/install/flinttrade-${name}\\.${type} 302$`)),
-        ]);
-      }
-    }
-    expect(() => siteRedirects('main', {})).toThrow('commit');
-  });
-
-  it('keeps the short addresses the site had', () => {
-    expect(lines).toContain('/demo /demo-app/welcome 308');
-    expect(lines).toContain('/explore /demo-app/welcome 308');
-    expect(lines).toContain('/faq /docs/faq 308');
-    expect(lines).toContain('/docs/getting-started /docs/setup/quickstart 308');
-    expect(lines).toContain('/product-modes /docs/product-modes 308');
-  });
-
-  it('sends a docs address that names a repository file to GitHub', () => {
-    expect(lines).toContain('/docs/scripts/install https://github.com/x/tree/main/scripts/install 307');
+  it('never hide a page that is still there', () => {
+    const from = (exists: (address: string) => boolean) => neededRedirects(exists).map(([address]) => address);
+    expect(from(() => false)).toContain('/docs/setup/*');
+    expect(from((address) => address === '/docs/setup')).not.toContain('/docs/setup/*');
   });
 
   it('refuses lines Cloudflare would skip', () => {

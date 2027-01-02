@@ -17,16 +17,11 @@ on:
         description: FlintTrade branch, tag or full commit SHA to build against
         required: false
         default: main
-      site-url:
-        description: Print this address on the pages instead of flint.toml's site_url
-        required: false
-        default: ''
       deploy:
         description: Put the result online on Cloudflare
         type: boolean
         default: false
-  # FlintTrade's site-deploy.yml calls this when the docs, the terminal or the
-  # install scripts change there.
+  # FlintTrade's site-deploy.yml calls this when its documentation changes.
   workflow_call:
     inputs:
       deploy:
@@ -53,7 +48,6 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   # Passed through the environment, never interpolated into a script.
   FLINTTRADE_REF: ${{ inputs.flinttrade-ref || 'main' }}
-  FLINTTRADE_SITE_URL: ${{ inputs.site-url }}
 
 jobs:
   site:
@@ -75,7 +69,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - run: sh scripts/site-install.sh
-      # A docs change in FlintTrade goes online even when a copy test here needs
+      # A docs change in FlintTrade goes online even when a test here needs
       # an update; the daily run still reports it.
       - run: pnpm run typecheck
         if: github.repository == 'churtlabs/FlintTrade-Website'
@@ -118,7 +112,7 @@ jobs:
           # Cloudflare's machines take up the new version one by one, and until they
           # all have it some answers still come from the last one. Ask again until
           # every answer is the new version's.
-          origin="$(node -p "require('./src/generated/site.json').origin")"
+          origin="$(node -p "require('./package.json').homepage")"
           for attempt in 1 2 3 4 5 6 7 8; do
             sleep 15
             if node scripts/check-site.mjs "$origin"; then exit 0; fi

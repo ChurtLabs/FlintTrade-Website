@@ -1,20 +1,18 @@
-import { BRAND_VALUE_LINE } from '@flinttrade/design-system/brand';
 import type { Metadata } from 'next';
 import { GeistMono, GeistSans } from 'geist/font';
 import { RootProvider } from 'fumadocs-ui/provider/next';
 import type { ReactNode } from 'react';
 
-import { SITE_ORIGIN } from '@/lib/site-origin';
+import { SITE_ORIGIN, TAGLINE, WORDMARK } from '@/lib/site';
 
 import './globals.css';
-import './presentation.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'FlintTrade',
-    template: '%s | FlintTrade',
+    default: WORDMARK,
+    template: `%s | ${WORDMARK}`,
   },
-  description: BRAND_VALUE_LINE,
+  description: TAGLINE,
   metadataBase: new URL(SITE_ORIGIN),
   icons: {
     icon: '/flinttrade/logo.svg',
@@ -30,7 +28,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       className={`${GeistSans.variable} ${GeistMono.variable}`}
       data-scroll-behavior="smooth"
-      data-density="comfortable"
       suppressHydrationWarning
     >
       <body>

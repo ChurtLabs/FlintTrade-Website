@@ -1,6 +1,7 @@
-import { LogoIcon } from '@flinttrade/design-system/brand';
-import { REPO_URL } from '@flinttrade/design-system/repository';
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
+
+import { LogoIcon } from '@/components/logo';
+import { REPO_URL } from '@/lib/site';
 
 export function baseOptions(): BaseLayoutProps {
   return {
@@ -8,7 +9,7 @@ export function baseOptions(): BaseLayoutProps {
     nav: {
       title: (
         <span className="inline-flex items-center gap-2 font-semibold">
-          <LogoIcon size={20} aria-hidden="true" />
+          <LogoIcon size={20} />
           FlintTrade
         </span>
       ),
@@ -18,9 +19,7 @@ export function baseOptions(): BaseLayoutProps {
       { text: 'Guide', url: '/docs/guide', active: 'nested-url' },
       { text: 'Learn', url: '/docs/learn', active: 'nested-url' },
       { text: 'Docs', url: '/docs', active: 'nested-url' },
-      { text: 'API', url: '/api-reference', active: 'url' },
-      { text: 'MCP', url: '/mcp', active: 'url' },
-      { text: 'Contribute', url: '/contribute', active: 'url' },
+      { text: 'Download', url: '/download', active: 'url' },
     ],
   };
 }

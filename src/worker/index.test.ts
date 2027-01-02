@@ -1,60 +1,39 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import worker, { type SiteEnv } from './index';
+import worker from './index';
 
 const SITE = 'https://site.example';
+const files = { ASSETS: { fetch: vi.fn(async () => new Response('a page')) } };
+const ask = (pathname: string, init?: RequestInit) => worker.fetch(new Request(SITE + pathname, init), files);
 
-/** Static files by path; anything else is the 404 page, as Cloudflare answers. */
-function siteEnv(files: Record<string, string>) {
-  const fetch = vi.fn(async (request: Request) => {
-    const body = files[new URL(request.url).pathname];
-    return body === undefined ? new Response('not found page', { status: 404 }) : new Response(body);
+async function mcp(method: string, params: object) {
+  const response = await ask('/api/mcp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   });
-  return { env: { ASSETS: { fetch } } satisfies SiteEnv, fetch };
+  expect(response.status).toBe(200);
+  const body = await response.text();
+  return JSON.parse(body.match(/^data: (.*)$/m)?.[1] ?? body).result;
 }
 
-describe('site Worker', () => {
-  it.each(['/demo-app', '/demo-app/', '/demo-app/welcome', '/demo-app/terminal/a/b'])(
-    'opens the demo page at %s',
-    async (pathname) => {
-      const { env } = siteEnv({ '/demo-app/': 'demo page' });
-      const response = await worker.fetch(new Request(SITE + pathname), env);
-      expect(response.status).toBe(200);
-      expect(await response.text()).toBe('demo page');
-    },
-  );
-
-  it('answers 404, not the demo page, for a missing demo file', async () => {
-    const { env } = siteEnv({ '/demo-app/': 'demo page', '/demo-app/logo.svg': 'logo' });
-    expect(await (await worker.fetch(new Request(`${SITE}/demo-app/logo.svg`), env)).text()).toBe('logo');
-    expect((await worker.fetch(new Request(`${SITE}/demo-app/missing.js`), env)).status).toBe(404);
+describe('the site Worker', () => {
+  it('refuses unknown API addresses and methods', async () => {
+    expect((await ask('/api/nothing')).status).toBe(404);
+    const wrong = await ask('/api/csp-report');
+    expect(wrong.status).toBe(405);
+    expect(wrong.headers.get('allow')).toBe('POST');
+    expect(files.ASSETS.fetch).not.toHaveBeenCalled();
   });
 
-  it('answers unknown API routes and methods without touching the files', async () => {
-    const { env, fetch } = siteEnv({});
-    expect((await worker.fetch(new Request(`${SITE}/api/nothing`), env)).status).toBe(404);
-    const wrongMethod = await worker.fetch(new Request(`${SITE}/api/csp-report`), env);
-    expect(wrongMethod.status).toBe(405);
-    expect(wrongMethod.headers.get('allow')).toBe('POST');
-    expect(fetch).not.toHaveBeenCalled();
-  });
+  it('answers the docs MCP, with reading tools only', async () => {
+    const { tools } = await mcp('tools/list', {});
+    expect(tools.map(({ name }: { name: string }) => name)).toEqual(['search_docs', 'get_doc', 'list_crates', 'explain_path']);
 
-  it('answers a docs MCP request', async () => {
-    const { env } = siteEnv({});
-    const response = await worker.fetch(
-      new Request(`${SITE}/api/mcp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
-        body: JSON.stringify({
-          jsonrpc: '2.0',
-          id: 1,
-          method: 'initialize',
-          params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } },
-        }),
-      }),
-      env,
-    );
-    expect(response.status).toBe(200);
-    expect(await response.text()).toContain('flinttrade-docs');
+    const found = await mcp('tools/call', { name: 'search_docs', arguments: { query: 'fixed internet address' } });
+    expect(JSON.parse(found.content[0].text)[0].slug).toBe('guide/static-ip');
+
+    const page = await mcp('resources/read', { uri: 'flinttrade://docs/guide%2Fstatic-ip' });
+    expect(page.contents[0].text).toContain('Source: docs/guide/static-ip.md');
   });
 });

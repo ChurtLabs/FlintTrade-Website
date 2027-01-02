@@ -1,894 +1,111 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import fs from 'node:fs/promises';
+/**
+ * Write the site's docs pages, search index and llms files from the FlintTrade
+ * checkout in .flinttrade/. Every Markdown file under docs/ becomes a page, so
+ * a new one needs no change here.
+ */
+
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { descriptionFromMarkdown, shouldHidePageDescription } from './docs-description.mjs';
-import { flinttradeCommit, flinttradeLinkRef, flinttradeRoot, siteRoot } from './flinttrade-source.mjs';
+import {
+  ROOT_PAGES, areaFor, descriptionFor, firstTable, frontMatter, headingsFor, plainText, slugFor, urlFor, withSiteLinks, withoutFrontMatter,
+} from './docs-pages.mjs';
+import { flinttradeCommit, flinttradeRoot, siteRoot } from './flinttrade-source.mjs';
 
-import { siteUrl } from './site-url.mjs';
-import { repositoryBrowseUrl, rewriteMarkdownRepositoryLinks } from './rewrite-repository-links.mjs';
+const contentRoot = path.join(siteRoot, 'content/docs');
+const generatedRoot = path.join(siteRoot, 'src/generated');
+const publicRoot = path.join(siteRoot, 'public');
 
-// The FlintTrade checkout the site is built from (.flinttrade/ by default; see
-// scripts/fetch-flinttrade.sh). Every repository path below is relative to it.
-const repoRoot = flinttradeRoot;
-const repositoryIdentity = JSON.parse(
-  readFileSync(path.join(repoRoot, 'packages/core/design-system/src/repository.json'), 'utf8'),
-);
-
-function brandValueLine() {
-  const copyPath = path.join(repoRoot, 'packages/core/design-system/src/brand/copy.ts');
-  const source = readFileSync(copyPath, 'utf8');
-  const match = source.match(/^export const BRAND_VALUE_LINE = "([^"]*)";$/m);
-  if (!match) {
-    throw new Error(`BRAND_VALUE_LINE missing from ${copyPath}`);
-  }
-  return match[1];
+const repository = JSON.parse(readFileSync(path.join(siteRoot, 'package.json'), 'utf8')).repository.replace(/-Website$/, '');
+const commit = flinttradeCommit();
+const read = (file) => readFileSync(path.join(flinttradeRoot, file), 'utf8').replaceAll('\r\n', '\n');
+const kindOf = (file) => {
+  const found = statSync(path.join(flinttradeRoot, file), { throwIfNoEntry: false });
+  return found ? (found.isDirectory() ? 'tree' : 'blob') : null;
+};
+function write(file, content) {
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, content);
 }
+const writeJson = (file, value) => write(file, `${JSON.stringify(value, null, 2)}\n`);
 
-const contentRoot = path.join(siteRoot, 'content', 'docs');
-const generatedRoot = path.join(siteRoot, 'src', 'generated');
-const publicRoot = path.join(siteRoot, 'public', 'flinttrade');
-const generationLockDir = path.join(siteRoot, '.content-generation.lock');
-const repositoryOwner = repositoryIdentity.canonical_owner;
-const repositoryName = repositoryIdentity.name;
-// Links into FlintTrade point at the commit the content was generated from.
-const flinttradeSha = flinttradeCommit(repoRoot);
-const repositoryRef = flinttradeLinkRef(repoRoot);
-
-const fallbackPackagePaths = [
-  'apps/terminal',
-  'core/core',
-  'core/data',
-  'core/design-system',
-  'core/historical',
-  'core/indicators',
-  'core/ticks',
-  'integrations/gateway',
-  'integrations/webhooks',
-  'services/ai',
-  'services/automation',
-  'services/backtest',
-  'services/ditto',
-  'services/engine',
-  'services/journal',
-  'services/screener',
+const sources = [
+  ...readdirSync(path.join(flinttradeRoot, 'docs'), { recursive: true })
+    .map((file) => `docs/${file.split(path.sep).join('/')}`)
+    .filter((file) => file.endsWith('.md'))
+    .sort(),
+  ...ROOT_PAGES.filter((file) => kindOf(file) === 'blob'),
 ];
+const pages = new Map(sources.map((file) => [file, slugFor(file)]));
+const links = { pages, kindOf, githubUrl: (kind, file) => `${repository}/${kind}/${commit}/${file}` };
 
-const fallbackScreenshotFiles = [
-  '01-welcome.jpg',
-  '02-home.jpg',
-  '03-invest.jpg',
-  '04-trade-dismissed.jpg',
-  '04-trade.png',
-  '05-learn.png',
-  '06-lab.png',
-  '07-automate.jpg',
-  '08-ai.jpg',
-  '09-ditto.jpg',
-  '10-settings.jpg',
-];
+for (const made of [contentRoot, generatedRoot, path.join(publicRoot, 'flinttrade')]) rmSync(made, { recursive: true, force: true });
 
-const rootDocs = [
-  ['docs/README.md', 'index', 'Docs', 'Project documentation index'],
-  ['docs/INVENTORY.md', 'inventory', 'Docs', 'Build-status inventory: built & working, built but untested, referenced but not built'],
-  ['ROADMAP.md', 'roadmap', 'Docs', 'What works today, what is in progress, and what comes next'],
-  ['DISCLAIMER.md', 'disclaimer', 'Safety', 'Pre-release, no-advice, trading-risk, and user-responsibility notice'],
-  ['docs/DESKTOP.md', 'desktop', 'Setup', 'End-user desktop app install, uninstall, configuration, and local build guide'],
-  ['docs/USER_GUIDE.md', 'user-guide', 'Docs', 'User guide for local setup and FlintTrade workspaces'],
-  ['docs/FAQ.md', 'faq', 'Docs', 'Install, Practice, brokers, static IP, and licence answers'],
-  ['docs/product-modes.mdx', 'product-modes', 'Docs', 'Practice and Live are Modes. Connected (read) is a broker status. Example is sample data.'],
-  ['docs/GLOSSARY.md', 'glossary', 'Docs', 'Shared product vocabulary'],
-  ['docs/DEVELOPER_GUIDE.md', 'developer-guide', 'Contributing', 'Contributor setup and extension guide'],
-  ['docs/ARCHITECTURE.md', 'architecture', 'Architecture', 'System architecture and package flow'],
-  ['docs/TECH_STACK.md', 'tech-stack', 'Architecture', 'Dependency purposes, version sources, and app build information'],
-  ['docs/API.md', 'api', 'API', 'HTTP, WebSocket, and integration reference'],
-  ['docs/WEBHOOKS.md', 'webhooks', 'API', 'Signed webhook endpoints: URL, signature, body, and responses'],
-  ['docs/SYMBOLS.md', 'symbols', 'API', 'Index, equity, futures, and option symbol format'],
-  ['docs/COMPATIBILITY.md', 'compatibility', 'Docs', 'Supported brokers, exchanges, and environments'],
-  ['docs/ORDER_SAFETY.md', 'order-safety', 'Operations', 'Audit, retention, and order-safety notes'],
-  ['docs/BROKER_AND_EXCHANGE_RULES.md', 'broker-and-exchange-rules', 'Operations', 'Dated exchange, broker, and product order rules checked before an order is sent'],
-  ['docs/CI.md', 'ci', 'Contributing', 'Continuous integration and quality checks'],
-  ['docs/REFERENCES.md', 'references', 'Credits', 'Public attribution and project influence notes'],
-];
-
-const setupDocs = [
-  ['docs/setup/QUICKSTART.md', 'setup/quickstart', 'Setup', 'Fast setup path for a new contributor machine'],
-  ['docs/setup/install-options.md', 'setup/install-options', 'Setup', 'Web, desktop, source and Docker installs, uninstall and purge'],
-  ['docs/setup/upgrade.md', 'setup/upgrade', 'Setup', 'Upgrade a one-line install and what happens to the workspace'],
-  ['docs/setup/macos.md', 'setup/macos', 'Setup', 'macOS setup guide'],
-  ['docs/setup/linux.md', 'setup/linux', 'Setup', 'Linux setup guide'],
-  ['docs/setup/windows.md', 'setup/windows', 'Setup', 'Windows setup guide'],
-  ['docs/setup/raspberry-pi.md', 'setup/raspberry-pi', 'Setup', 'Raspberry Pi setup guide'],
-  ['docs/setup/static-ip-setup.md', 'setup/static-ip-setup', 'Setup', 'Static IP setup notes for broker API access'],
-  ['docs/setup/email.md', 'setup/email', 'Setup', 'SMTP and SES setup for recovery email'],
-  ['docs/setup/backup.md', 'setup/backup', 'Setup', 'Local backup and restore guide'],
-];
-
-// Release notes are read from the FlintTrade checkout, newest first, so a new
-// FlintTrade release reaches the site without an edit here. (FlintTrade's
-// release script used to add each note to this list while the site lived in
-// that repository.)
-const releaseDocs = listReleaseNoteFiles().map((file) => {
-  const tag = file.replace(/\.md$/, '');
-  return [`docs/releases/${file}`, `releases/${tag}`, 'Releases', `FlintTrade ${tag} release notes`];
+const lessons = sources.filter((file) => file.startsWith('docs/learn/lessons/')).map((file) => {
+  const { title, minutes } = frontMatter(read(file));
+  if (!title || !minutes) throw new Error(`${file} needs a title and minutes.`);
+  return { title, minutes: Number(minutes), url: urlFor(pages.get(file)) };
 });
-const releasePages = releaseDocs.map(([, slug]) => slug.replace(/^releases\//, ''));
 
-// The user guide and the lessons are read from their folders, so a new broker
-// page or lesson reaches the site without an edit here.
-const guidePageNames = markdownNames('docs/guide');
-const guideDocs = [
-  ['docs/guide/README.md', 'guide', 'Guide', 'What works today, and where to start'],
-  // FlintTrade adds this page on its own, so the site also builds without it.
-  ...(guidePageNames.includes('new-desk')
-    ? [['docs/guide/new-desk.md', 'guide/new-desk', 'Guide', 'Pictures of the new native app, which is not released yet']]
-    : []),
-  ['docs/guide/first-day.md', 'guide/first-day', 'Guide', 'Install FlintTrade, look around and try Practice'],
-  ['docs/guide/static-ip.md', 'guide/static-ip', 'Guide', 'What a fixed internet address is and how to get one'],
-  ['docs/guide/going-live.md', 'guide/going-live', 'Guide', 'What must be true before real money'],
-  ['docs/guide/problems.md', 'guide/problems', 'Guide', 'Known problems and the messages people meet'],
-  ['docs/guide/brokers/README.md', 'guide/brokers', 'Guide', 'What each broker needs, costs and offers'],
-  ...markdownNames('docs/guide/brokers').map((name) => [
-    `docs/guide/brokers/${name}.md`, `guide/brokers/${name}`, 'Guide', 'Broker guide',
-  ]),
-];
-const lessonNames = markdownNames('docs/learn/lessons');
-const learnDocs = [
-  ['docs/learn/README.md', 'learn', 'Learn', 'Short lessons for people who trade in India'],
-  ['docs/learn/words.md', 'learn/words', 'Learn', 'Trading words in plain English'],
-  ...lessonNames.map((name) => [`docs/learn/lessons/${name}.md`, `learn/${name}`, 'Learn', 'Lesson']),
-];
-
-const manualDocs = [
-  {
-    slug: 'mcp',
-    area: 'MCP',
-    title: 'Docs and Contribution MCP',
-    description: 'Read-only MCP surfaces for development, documentation, and contribution workflows.',
-    // The site is its own repository (churtlabs/FlintTrade-Website), so its
-    // paths carry the repository name rather than reading as FlintTrade paths.
-    sourcePath: 'FlintTrade-Website/src/app/mcp/page.tsx',
-    content: `The FlintTrade docs MCP is a read-only development assistant. It exposes repository documentation, package orientation, testing recommendations, and contribution prompts. It does not expose broker credentials, live trading, account state, fund data, order IDs, or order-placement tools.`,
-  },
-  {
-    slug: 'contributing',
-    area: 'Contributing',
-    title: 'Contributing Through the Site',
-    description: 'How the public site guides developers from reading docs to opening focused pull requests.',
-    sourcePath: 'FlintTrade-Website/src/app/contribute/page.tsx',
-    content: `The contribution surface points developers to the Developer Guide, package READMEs, CI contract, setup guides, API reference, and MCP prompts for planning safe changes. Documentation remains canonical in the repository root docs folder.`,
-  },
-];
-
-/** Pages that open a folder of their own in the docs sidebar. */
-const folderPages = new Set(['guide', 'guide/brokers', 'learn']);
-
-const docsToGenerate = [...rootDocs, ...guideDocs, ...learnDocs, ...setupDocs, ...releaseDocs];
-
-const docRouteBySourcePath = new Map(
-  docsToGenerate.map(([sourcePath, slug]) => [sourcePath, `/docs/${slug === 'index' ? '' : slug}`]),
-);
-docRouteBySourcePath.set('docs/learn/lessons', '/docs/learn#all-lessons');
-
-/** Every Markdown page in a FlintTrade folder except its README, in file order. */
-function markdownNames(relativePath) {
-  return readdirSync(path.join(repoRoot, relativePath))
-    .filter((file) => file.endsWith('.md') && file !== 'README.md')
-    .sort()
-    .map((file) => file.replace(/\.md$/, ''));
-}
-
-function listReleaseNoteFiles() {
-  const releaseNote = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\.md$/;
-  try {
-    return readdirSync(path.join(repoRoot, 'docs', 'releases'))
-      .filter((file) => releaseNote.test(file))
-      .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
-  } catch (error) {
-    if (error?.code !== 'ENOENT') throw error;
-    return ['v0.0.1.md'];
+const docs = sources.map((sourcePath) => {
+  const raw = read(sourcePath);
+  const slug = pages.get(sourcePath);
+  let content = withoutFrontMatter(raw);
+  if (slug === 'learn') {
+    const list = lessons.map(({ title, minutes, url }, index) => `${index + 1}. [${title}](${url}), ${minutes} minutes`);
+    content = `${content.trimEnd()}\n\n## All lessons\n\n${list.join('\n')}\n`;
   }
-}
+  const title = frontMatter(raw).title ?? plainText(content.match(/^#\s+(.+)$/m)?.[1] ?? slug);
+  const description = descriptionFor(content);
 
-function githubFallbackUrl(kind, repoPath) {
-  return repositoryBrowseUrl({
-    owner: repositoryOwner,
-    name: repositoryName,
-    ref: repositoryRef,
-    repoPath,
-    isDirectory: kind === 'tree',
-  });
-}
-
-const repositoryFileUrls = new Map([
-  ['CHANGELOG.md', githubFallbackUrl('blob', 'CHANGELOG.md')],
-  ['CONTRIBUTING.md', githubFallbackUrl('blob', 'CONTRIBUTING.md')],
-  ['docs/releases/', githubFallbackUrl('tree', 'docs/releases')],
-  ['docs/screenshots/', githubFallbackUrl('tree', 'docs/screenshots')],
-  ['docs/setup/', githubFallbackUrl('tree', 'docs/setup')],
-  ['docs/DESKTOP.md', githubFallbackUrl('blob', 'docs/DESKTOP.md')],
-  ['ROADMAP.md', githubFallbackUrl('blob', 'ROADMAP.md')],
-  ['DISCLAIMER.md', githubFallbackUrl('blob', 'DISCLAIMER.md')],
-  ['flint.toml', githubFallbackUrl('blob', 'flint.toml')],
-  ['LICENSE', githubFallbackUrl('blob', 'LICENSE')],
-  ['README.md', githubFallbackUrl('blob', 'README.md')],
-  ['SECURITY.md', githubFallbackUrl('blob', 'SECURITY.md')],
-]);
-
-/**
- * Repo paths rewritten to GitHub during this generation pass (`path` → browse URL).
- * The build turns these into redirects, so leftover `/docs/<repo-path>` requests go there
- * instead of 404ing as invented documentation routes.
- */
-const repoSourceLinks = new Map();
-
-function linkRewriteOptions() {
-  return {
-    repoRoot,
-    owner: repositoryOwner,
-    name: repositoryName,
-    ref: repositoryRef,
-    docRouteBySourcePath,
-    repositoryFileUrls,
-    onRepoPath(repoPath, url) {
-      repoSourceLinks.set(repoPath, url);
-    },
-  };
-}
-
-/** One value from a page's YAML front matter. Lessons keep their title there. */
-function frontmatterValue(markdown, key) {
-  const block = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
-  return block.match(new RegExp(`^${key}:\\s*(.+)$`, 'm'))?.[1].trim().replace(/^(["'])(.*)\1$/, '$2');
-}
-
-/** The first table in a page: its headings and rows, with links pointing at the site. */
-function firstTable(markdown, sourcePath) {
-  const lines = markdown.split('\n');
-  const start = lines.findIndex((line, index) => line.startsWith('|') && /^\|[\s|:-]+\|$/.test(lines[index + 1] ?? ''));
-  if (start === -1) throw new Error(`${sourcePath} has no table; the home page shows it.`);
-  const cells = (line) => line.split('|').slice(1, -1).map((cell) => {
-    const text = cell.trim();
-    const link = text.match(/^\[([^\]]+)\]\(([^)]+)\)(.*)$/);
-    if (!link) return { text: stripInlineMarkdown(text) };
-    const href = rewriteMarkdownRepositoryLinks(`](${link[2]})`, sourcePath, linkRewriteOptions()).slice(2, -1);
-    return { text: `${link[1]}${link[3]}`, href };
-  });
-  const rows = [];
-  for (let index = start + 2; lines[index]?.startsWith('|'); index += 1) rows.push(cells(lines[index]));
-  return { headings: cells(lines[start]).map((cell) => cell.text), rows };
-}
-
-function titleFromMarkdown(markdown, fallback) {
-  const heading = markdown.match(/^#\s+(.+)$/m);
-  return heading ? stripInlineMarkdown(heading[1]).trim() : fallback;
-}
-
-function stripInlineMarkdown(value) {
-  return value
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/[*_~]/g, '');
-}
-
-function normaliseVersion(value) {
-  return value.trim().replace(/^v/, '');
-}
-
-function tagVersion(value) {
-  const normalised = normaliseVersion(value);
-  return normalised.startsWith('v') ? normalised : `v${normalised}`;
-}
-
-function headingsFromMarkdown(markdown) {
-  return [...markdown.matchAll(/^(#{2,4})\s+(.+)$/gm)].map((match) => ({
-    level: match[1].length,
-    title: stripInlineMarkdown(match[2]).trim(),
-  }));
-}
-
-function escapeFrontmatter(value) {
-  return JSON.stringify(value).slice(1, -1);
-}
-
-async function writeFileAtomic(destination, content) {
-  await fs.mkdir(path.dirname(destination), { recursive: true });
-  const temporary = path.join(path.dirname(destination), `.${path.basename(destination)}.${process.pid}.${Date.now()}.tmp`);
-  await fs.writeFile(temporary, content, 'utf8');
-  await fs.rename(temporary, destination);
-}
-
-async function writeBinaryFileAtomic(destination, content) {
-  await fs.mkdir(path.dirname(destination), { recursive: true });
-  const temporary = path.join(path.dirname(destination), `.${path.basename(destination)}.${process.pid}.${Date.now()}.tmp`);
-  await fs.writeFile(temporary, content);
-  await fs.rename(temporary, destination);
-}
-
-function removeFirstH1(markdown) {
-  return markdown.replace(/^#\s+.+\n+/, '').trimStart();
-}
-
-function stripYamlFrontmatter(markdown) {
-  return markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n+/, '');
-}
-
-function sleep(ms) {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
-async function acquireGenerationLock() {
-  const startedAt = Date.now();
-
-  while (true) {
-    try {
-      await fs.mkdir(generationLockDir);
-      await fs.writeFile(path.join(generationLockDir, 'pid'), `${process.pid}\n`, 'utf8');
-      return;
-    } catch (error) {
-      if (error?.code !== 'EEXIST') throw error;
-
-      const stat = await fs.stat(generationLockDir).catch(() => null);
-      if (stat && Date.now() - stat.mtimeMs > 120_000) {
-        await fs.rm(generationLockDir, { recursive: true, force: true });
-        continue;
-      }
-
-      if (Date.now() - startedAt > 30_000) {
-        throw new Error('Timed out waiting for FlintTrade site content generation lock.');
-      }
-
-      await sleep(100);
-    }
-  }
-}
-
-async function withGenerationLock(task) {
-  await acquireGenerationLock();
-  try {
-    await task();
-  } finally {
-    await fs.rm(generationLockDir, { recursive: true, force: true });
-  }
-}
-
-// Plain Markdown sources become .mdx pages, where a bare `{name}` is read as a
-// JavaScript expression. Escape braces outside fenced blocks and inline code.
-function escapeMdxBraces(markdown) {
-  let fence = null;
-  return markdown
-    .split('\n')
-    .map((line) => {
-      const marker = line.match(/^\s*(`{3,}|~{3,})/);
-      if (marker) {
-        if (fence === null) fence = marker[1][0];
-        else if (marker[1][0] === fence) fence = null;
-        return line;
-      }
-      if (fence !== null) return line;
-      return line
-        .split(/(`+[^`]*`+)/)
-        .map((part) => (part.startsWith('`') ? part : part.replace(/(?<!\\)([{}])/g, '\\$1')))
-        .join('');
-    })
-    .join('\n');
-}
-
-function normaliseMarkdown(markdown, sourcePath) {
-  let value = markdown.replace(/\r\n/g, '\n');
-
-  value = value.replace(/^(\s*)```env\b/gm, '$1```bash');
-  value = value.replace(/<(\d)/g, '&lt;$1');
-  // MDX reads a bare <https://…> as a tag.
-  value = value.replace(/<(https?:\/\/[^>\s]+)>/g, '[$1]($1)');
-  // The guide's pages sit one folder down, so they reach the same folder with `../`.
-  value = value.replace(/\]\(\.\.\/screenshots\/([^)]+)\)/g, '](/flinttrade/screenshots/$1)');
-  value = value.replace(/\]\(screenshots\/([^)]+)\)/g, '](/flinttrade/screenshots/$1)');
-  value = value.replace(/\]\(docs\/screenshots\/([^)]+)\)/g, '](/flinttrade/screenshots/$1)');
-  value = value.replace(/\]\(assets\/logo\.svg\)/g, '](/flinttrade/logo.svg)');
-  value = value.replace(/\]\(docs\/assets\/logo\.svg\)/g, '](/flinttrade/logo.svg)');
-  if (!String(sourcePath ?? '').endsWith('.mdx')) value = escapeMdxBraces(value);
-  value = rewriteMarkdownRepositoryLinks(value, sourcePath, linkRewriteOptions());
-
-  return value;
-}
-
-function rawRepositoryUrl(relativePath) {
-  return `https://raw.githubusercontent.com/${repositoryOwner}/${repositoryName}/${repositoryRef}/${relativePath}`;
-}
-
-function repositoryApiUrl(relativePath) {
-  return `https://api.github.com/repos/${repositoryOwner}/${repositoryName}/contents/${relativePath}?ref=${encodeURIComponent(repositoryRef)}`;
-}
-
-async function fetchRepositoryText(relativePath) {
-  const response = await fetch(rawRepositoryUrl(relativePath), {
-    headers: { 'User-Agent': 'flinttrade-website-generator' },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Unable to fetch ${relativePath} from GitHub at ${repositoryRef}: ${response.status}`);
-  }
-
-  return response.text();
-}
-
-async function fetchRepositoryBinary(relativePath) {
-  const response = await fetch(rawRepositoryUrl(relativePath), {
-    headers: { 'User-Agent': 'flinttrade-website-generator' },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Unable to fetch ${relativePath} from GitHub at ${repositoryRef}: ${response.status}`);
-  }
-
-  return Buffer.from(await response.arrayBuffer());
-}
-
-async function fetchRepositoryDirectory(relativePath) {
-  const response = await fetch(repositoryApiUrl(relativePath), {
-    headers: { 'User-Agent': 'flinttrade-website-generator' },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Unable to list ${relativePath} from GitHub at ${repositoryRef}: ${response.status}`);
-  }
-
-  const entries = await response.json();
-  if (!Array.isArray(entries)) {
-    throw new Error(`Expected ${relativePath} to be a GitHub directory listing.`);
-  }
-
-  return entries;
-}
-
-async function readRepositoryText(relativePath) {
-  try {
-    return await fs.readFile(path.join(repoRoot, relativePath), 'utf8');
-  } catch (error) {
-    if (error?.code !== 'ENOENT') throw error;
-    return fetchRepositoryText(relativePath);
-  }
-}
-
-async function readVersionInfo() {
-  const raw = await readRepositoryText('VERSION').catch(() => process.env.npm_package_version || '0.0.0-dev');
-  const version = normaliseVersion(raw);
-  return {
-    version,
-    versionTag: tagVersion(version),
-    sourcePath: 'VERSION',
-  };
-}
-
-async function listRepositoryDirectories(relativePath, fallbackNames) {
-  try {
-    const directory = path.join(repoRoot, relativePath);
-    return (await fs.readdir(directory, { withFileTypes: true }))
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      .sort();
-  } catch (error) {
-    if (error?.code !== 'ENOENT') throw error;
-  }
-
-  try {
-    const entries = await fetchRepositoryDirectory(relativePath);
-    return entries
-      .filter((entry) => entry.type === 'dir')
-      .map((entry) => entry.name)
-      .sort();
-  } catch {
-    return fallbackNames;
-  }
-}
-
-async function listPackageReadmeDirectories() {
-  const packageRoot = path.join(repoRoot, 'packages');
-  const directories = [];
-
-  async function walk(relativePath, depth) {
-    if (depth > 3) return;
-
-    const absolutePath = path.join(packageRoot, relativePath);
-    const entries = await fs.readdir(absolutePath, { withFileTypes: true });
-    const names = entries.map((entry) => entry.name);
-
-    if (names.includes('README.md') && !relativePath.includes('.pytest_cache')) {
-      directories.push(relativePath);
-    }
-
-    for (const entry of entries) {
-      if (!entry.isDirectory()) continue;
-      if (entry.name.startsWith('.') || entry.name === 'node_modules' || entry.name === 'dist') continue;
-      await walk(path.posix.join(relativePath, entry.name), depth + 1);
-    }
-  }
-
-  try {
-    await walk('', 0);
-    return directories.filter(Boolean).sort();
-  } catch (error) {
-    if (error?.code !== 'ENOENT') throw error;
-    return fallbackPackagePaths;
-  }
-}
-
-async function listRepositoryFiles(relativePath, extensions, fallbackFiles) {
-  try {
-    const directory = path.join(repoRoot, relativePath);
-    return (await fs.readdir(directory))
-      .filter((file) => extensions.some((extension) => file.endsWith(extension)))
-      .sort();
-  } catch (error) {
-    if (error?.code !== 'ENOENT') throw error;
-  }
-
-  try {
-    const entries = await fetchRepositoryDirectory(relativePath);
-    return entries
-      .filter((entry) => entry.type === 'file' && extensions.some((extension) => entry.name.endsWith(extension)))
-      .map((entry) => entry.name)
-      .sort();
-  } catch {
-    return fallbackFiles;
-  }
-}
-
-async function copyRepositoryFile(relativePath, destination) {
-  try {
-    await fs.mkdir(path.dirname(destination), { recursive: true });
-    await fs.copyFile(path.join(repoRoot, relativePath), destination);
-  } catch (error) {
-    if (error?.code !== 'ENOENT') throw error;
-    await writeBinaryFileAtomic(destination, await fetchRepositoryBinary(relativePath));
-  }
-}
-
-async function writeDocPage({ slug, title, description, body, hideDescription }) {
-  const destination = path.join(contentRoot, `${slug}.mdx`);
-  await fs.mkdir(path.dirname(destination), { recursive: true });
-  const frontmatter = [
-    '---',
-    `title: "${escapeFrontmatter(title)}"`,
-    `description: "${escapeFrontmatter(description)}"`,
-    `hideDescription: ${hideDescription ? 'true' : 'false'}`,
-    '---',
-    '',
-  ].join('\n');
-  await writeFileAtomic(destination, `${frontmatter}${body.trim()}\n`);
-}
-
-async function readMarkdown(relativePath) {
-  return readRepositoryText(relativePath);
-}
-
-async function buildPackageEntries() {
-  const names = await listPackageReadmeDirectories();
-
-  const packages = [];
-  for (const name of names) {
-    const readmePath = `packages/${name}/README.md`;
-    const markdown = await readMarkdown(readmePath);
-    const title = titleFromMarkdown(markdown, name);
-    const description = descriptionFromMarkdown(markdown, `${name} package`);
-    const slug = `packages/${name}`;
-
-    packages.push({
-      name,
-      slug,
-      title,
-      description,
-      sourcePath: readmePath,
-      url: `/docs/${slug}`,
-      headings: headingsFromMarkdown(markdown),
-      content: markdown,
-    });
-
-    const body = removeFirstH1(normaliseMarkdown(markdown, readmePath));
-    await writeDocPage({
-      slug,
-      title,
-      description,
-      body,
-      hideDescription: shouldHidePageDescription(description, body),
-    });
-  }
-
-  return packages;
-}
-
-async function writePackageMetaFiles(packages) {
-  const rootPages = [];
-  const groupPages = new Map();
-
-  for (const pkg of packages) {
-    const parts = pkg.name.split('/');
-    if (parts.length === 1) {
-      rootPages.push(parts[0]);
-      continue;
-    }
-
-    const group = parts[0];
-    const page = parts.slice(1).join('/');
-    if (!rootPages.includes(group)) {
-      rootPages.push(group);
-    }
-    if (!groupPages.has(group)) {
-      groupPages.set(group, []);
-    }
-    groupPages.get(group).push(page);
-  }
-
-  await writeFileAtomic(
-    path.join(contentRoot, 'packages', 'meta.json'),
-    JSON.stringify({
-      title: 'Packages',
-      pages: rootPages.sort(),
-    }, null, 2),
+  // A page that has pages below it goes into their folder, which puts it at the top of them.
+  const isFolder = [...pages.values()].some((other) => other.startsWith(`${slug}/`));
+  const body = withSiteLinks(content.replace(/^#\s+.+\n+/m, ''), sourcePath, links);
+  write(
+    path.join(contentRoot, `${isFolder ? `${slug}/index` : slug}.md`),
+    `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(description)}\n---\n${body.trim()}\n`,
   );
-
-  for (const [group, pages] of groupPages.entries()) {
-    await writeFileAtomic(
-      path.join(contentRoot, 'packages', group, 'meta.json'),
-      JSON.stringify({
-        title: group,
-        pages: pages.sort(),
-      }, null, 2),
-    );
-  }
-}
-
-async function copyPublicAssets() {
-  await fs.mkdir(path.join(publicRoot, 'screenshots'), { recursive: true });
-  await copyRepositoryFile('docs/assets/logo.svg', path.join(publicRoot, 'logo.svg'));
-
-  const screenshots = await listRepositoryFiles('docs/screenshots', ['.png', '.jpg'], fallbackScreenshotFiles);
-
-  for (const screenshot of screenshots) {
-    await copyRepositoryFile(`docs/screenshots/${screenshot}`, path.join(publicRoot, 'screenshots', screenshot));
-  }
-
-  return screenshots.map((file) => ({
-    file,
-    path: `/flinttrade/screenshots/${file}`,
-  }));
-}
-
-async function main() {
-  await fs.rm(contentRoot, { recursive: true, force: true });
-  await fs.rm(generatedRoot, { recursive: true, force: true });
-  await fs.rm(publicRoot, { recursive: true, force: true });
-
-  await fs.mkdir(contentRoot, { recursive: true });
-  await fs.mkdir(generatedRoot, { recursive: true });
-
-  const versionInfo = await readVersionInfo();
-  const docs = [];
-
-  const lessons = [];
-  for (const name of lessonNames) {
-    const lesson = await readMarkdown(`docs/learn/lessons/${name}.md`);
-    const title = frontmatterValue(lesson, 'title');
-    if (!title) throw new Error(`docs/learn/lessons/${name}.md has no title.`);
-    lessons.push({ title, minutes: Number(frontmatterValue(lesson, 'minutes')), url: `/docs/learn/${name}` });
-  }
-
-  for (const [sourcePath, slug, area, fallbackDescription] of docsToGenerate) {
-    const raw = await readMarkdown(sourcePath);
-    let markdown = stripYamlFrontmatter(raw);
-    if (slug === 'learn') {
-      const list = lessons.map(({ title, minutes, url }, index) => `${index + 1}. [${title}](${url}), ${minutes} minutes`);
-      markdown = `${markdown.trimEnd()}\n\n## All lessons\n\n${list.join('\n')}\n`;
-    }
-    const title = frontmatterValue(raw, 'title') ?? titleFromMarkdown(markdown, path.basename(slug));
-    const description = descriptionFromMarkdown(markdown, fallbackDescription);
-    const body = removeFirstH1(normaliseMarkdown(markdown, sourcePath));
-
-    docs.push({
-      slug,
-      title,
-      description,
-      area,
-      sourcePath,
-      url: `/docs/${slug === 'index' ? '' : slug}`,
-      headings: headingsFromMarkdown(markdown),
-      content: markdown,
-    });
-
-    await writeDocPage({
-      slug: folderPages.has(slug) ? `${slug}/index` : slug,
-      title,
-      description,
-      body,
-      hideDescription: shouldHidePageDescription(description, body),
-    });
-  }
-
-  await writeFileAtomic(
-    path.join(generatedRoot, 'guide.json'),
-    JSON.stringify({
-      status: firstTable(await readMarkdown('docs/guide/README.md'), 'docs/guide/README.md'),
-      brokers: firstTable(await readMarkdown('docs/guide/brokers/README.md'), 'docs/guide/brokers/README.md'),
-      lessons,
-    }, null, 2),
-  );
-
-  for (const doc of manualDocs) {
-    docs.push({
-      ...doc,
-      url: `/docs/${doc.slug}`,
-      headings: [],
-    });
-    await writeDocPage({
-      slug: doc.slug,
-      title: doc.title,
-      description: doc.description,
-      body: doc.content,
-      hideDescription: shouldHidePageDescription(doc.description, doc.content),
-    });
-  }
-
-  const packages = await buildPackageEntries();
-  const screenshots = await copyPublicAssets();
-
-  await writeFileAtomic(
-    path.join(contentRoot, 'meta.json'),
-    JSON.stringify({
-      title: 'FlintTrade Docs',
-      pages: [
-        'index',
-        'guide',
-        'learn',
-        'disclaimer',
-        'user-guide',
-        'faq',
-        'product-modes',
-        'glossary',
-        'developer-guide',
-        'architecture',
-        'tech-stack',
-        'api',
-        'webhooks',
-        'symbols',
-        'compatibility',
-        'order-safety',
-        'broker-and-exchange-rules',
-        'ci',
-        'references',
-        'setup',
-        'releases',
-        'packages',
-        'mcp',
-        'contributing',
-      ],
-    }, null, 2),
-  );
-
-  for (const [folder, title, pages] of [
-    ['guide', 'Guide', [
-      'first-day', 'brokers', 'static-ip', 'going-live', 'problems',
-      ...(guidePageNames.includes('new-desk') ? ['new-desk'] : []),
-    ]],
-    ['guide/brokers', 'Brokers', markdownNames('docs/guide/brokers')],
-    ['learn', 'Learn', ['words', ...lessonNames]],
-  ]) {
-    await writeFileAtomic(path.join(contentRoot, folder, 'meta.json'), JSON.stringify({ title, pages }, null, 2));
-  }
-
-  await writeFileAtomic(
-    path.join(contentRoot, 'setup', 'meta.json'),
-    JSON.stringify({
-      title: 'Setup',
-      pages: [
-        'quickstart',
-        'upgrade',
-        'macos',
-        'linux',
-        'windows',
-        'raspberry-pi',
-        'static-ip-setup',
-        'email',
-        'backup',
-      ],
-    }, null, 2),
-  );
-
-  await writeFileAtomic(
-    path.join(contentRoot, 'releases', 'meta.json'),
-    JSON.stringify({
-      title: 'Releases',
-      pages: releasePages,
-    }, null, 2),
-  );
-
-  await writePackageMetaFiles(packages);
-
-  const commands = [
-    { label: 'Install project dependencies', command: 'python scripts/ft.py setup' },
-    { label: 'Start terminal and FlintTrade backend', command: 'python scripts/ft.py dev' },
-    { label: 'Run all Python tests', command: 'python scripts/ft.py test' },
-    { label: 'Run focused terminal build', command: 'pnpm --filter @flinttrade/terminal build' },
-    { label: 'Run terminal unit tests', command: 'pnpm --filter @flinttrade/terminal exec vitest run' },
-    // The site is its own repository: these run from a FlintTrade-Website clone.
-    { label: 'Typecheck the site (in a FlintTrade-Website clone)', command: 'sh scripts/site-pnpm.sh run typecheck' },
-    { label: 'Run site unit tests (in a FlintTrade-Website clone)', command: 'sh scripts/site-pnpm.sh run test' },
-    { label: 'Build the site (in a FlintTrade-Website clone)', command: 'sh scripts/site-build.sh' },
-  ];
-
-  const docsIndex = {
-    version: versionInfo.version,
-    versionTag: versionInfo.versionTag,
-    generatedAt: new Date().toISOString(),
-    docs,
-    packages,
-    commands,
-  };
-
-  await writeFileAtomic(path.join(generatedRoot, 'docs-index.json'), JSON.stringify(docsIndex, null, 2));
-  await writeFileAtomic(path.join(generatedRoot, 'packages-index.json'), JSON.stringify(packages, null, 2));
-  await writeFileAtomic(path.join(generatedRoot, 'version.json'), JSON.stringify(versionInfo, null, 2));
-  // The FlintTrade commit this build was generated from. The install-script
-  // routes redirect to scripts at this exact commit.
-  await writeFileAtomic(
-    path.join(generatedRoot, 'flinttrade-source.json'),
-    JSON.stringify({ sha: flinttradeSha }, null, 2),
-  );
-  await writeFileAtomic(
-    path.join(generatedRoot, 'site.json'),
-    JSON.stringify({ origin: siteUrl(repoRoot) }, null, 2),
-  );
-  await writeFileAtomic(
-    path.join(generatedRoot, 'repo-source-links.json'),
-    JSON.stringify(Object.fromEntries(repoSourceLinks), null, 2),
-  );
-  await writeFileAtomic(
-    path.join(generatedRoot, 'site-summary.json'),
-    JSON.stringify({
-      screenshots,
-      heroScreenshots: [
-        '/flinttrade/screenshots/01-welcome.jpg',
-        '/flinttrade/screenshots/04-trade.png',
-        '/flinttrade/screenshots/08-ai.jpg',
-        '/flinttrade/screenshots/06-lab.png',
-      ],
-    }, null, 2),
-  );
-
-  const llms = [
-    '# FlintTrade',
-    '',
-    `Version: ${versionInfo.versionTag}`,
-    '',
-    brandValueLine(),
-    '',
-    '## Core docs',
-    ...docs.map((doc) => `- [${doc.title}](/docs/${doc.slug === 'index' ? '' : doc.slug}): ${doc.description}`),
-    '',
-    '## Packages',
-    ...packages.map((pkg) => `- ${pkg.name}: ${pkg.description} (${pkg.sourcePath})`),
-    '',
-    '## MCP scope',
-    'The public MCP surface is read-only and limited to documentation, package orientation, test recommendations, and contribution planning.',
-  ].join('\n');
-
-  const llmsFull = [
-    llms,
-    '',
-    '## Full documentation extracts',
-    ...docs.map((doc) => `\n### ${doc.title}\nSource: ${doc.sourcePath}\n\n${doc.content.trim()}\n`),
-    '',
-    '## Package extracts',
-    ...packages.map((pkg) => `\n### ${pkg.title}\nSource: ${pkg.sourcePath}\n\n${pkg.content.trim()}\n`),
-  ].join('\n');
-
-  await writeFileAtomic(path.join(siteRoot, 'public', 'llms.txt'), `${llms}\n`);
-  await writeFileAtomic(path.join(siteRoot, 'public', 'llms-full.txt'), `${llmsFull}\n`);
-}
-
-withGenerationLock(main).catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
+  return { slug, title, description, area: areaFor(slug), sourcePath, url: urlFor(slug), headings: headingsFor(content), content };
 });
+
+const meta = (folder, value) => writeJson(path.join(contentRoot, folder, 'meta.json'), value);
+meta('', {
+  title: 'FlintTrade Docs',
+  pages: [
+    'index', 'guide', 'learn',
+    ...['install', 'remote', 'disclaimer'].filter((slug) => docs.some((doc) => doc.slug === slug)),
+    '---For developers---', '...',
+  ],
+});
+meta('guide', { title: 'Guide', pages: ['first-day', 'brokers', 'static-ip', 'going-live', 'problems', '...'] });
+meta('guide/brokers', { title: 'Brokers' });
+meta('learn', { title: 'Learn', pages: ['words', '...'] });
+
+// The `name` and `description` lines of every crate.
+const crates = ['crates', 'apps/desk'].flatMap((folder) => readdirSync(path.join(flinttradeRoot, folder))
+  .filter((name) => kindOf(`${folder}/${name}/Cargo.toml`) === 'blob')
+  .map((name) => {
+    const manifest = read(`${folder}/${name}/Cargo.toml`);
+    const line = (key) => manifest.match(new RegExp(`^${key} = "(.*)"$`, 'm'))?.[1];
+    return { name: line('name'), path: `${folder}/${name}`, description: line('description') ?? '' };
+  }));
+
+const version = read('VERSION').trim().replace(/^v/, '');
+writeJson(path.join(generatedRoot, 'version.json'), { version });
+writeJson(path.join(generatedRoot, 'docs-index.json'), { version, docs, crates });
+writeJson(path.join(generatedRoot, 'guide.json'), {
+  status: firstTable(read('docs/guide/README.md'), 'docs/guide/README.md', links),
+  brokers: firstTable(read('docs/guide/brokers/README.md'), 'docs/guide/brokers/README.md', links),
+  lessons,
+});
+
+cpSync(path.join(flinttradeRoot, 'docs/assets/logo.svg'), path.join(publicRoot, 'flinttrade/logo.svg'));
+cpSync(path.join(flinttradeRoot, 'docs/screenshots'), path.join(publicRoot, 'flinttrade/screenshots'), { recursive: true });
+
+const index = ['# FlintTrade', '', `Version: ${version}`, '', ...docs.map(({ title, url, description }) => `- [${title}](${url}): ${description}`)];
+write(path.join(publicRoot, 'llms.txt'), `${index.join('\n')}\n`);
+write(
+  path.join(publicRoot, 'llms-full.txt'),
+  `${index.join('\n')}\n${docs.map(({ title, sourcePath, content }) => `\n## ${title}\n\nSource: ${sourcePath}\n\n${content.trim()}\n`).join('')}`,
+);
+console.log(`[generate-content] ${docs.length} pages from FlintTrade ${commit.slice(0, 9)}`);

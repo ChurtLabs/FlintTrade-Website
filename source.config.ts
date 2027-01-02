@@ -1,13 +1,5 @@
-import { defineConfig, defineDocs, frontmatterSchema } from 'fumadocs-mdx/config';
-import { z } from 'zod';
+import { defineConfig, defineDocs } from 'fumadocs-mdx/config';
 
-export const docs = defineDocs({
-  dir: 'content/docs',
-  docs: {
-    schema: frontmatterSchema.extend({
-      hideDescription: z.boolean().optional(),
-    }),
-  },
-});
+export const docs = defineDocs({ dir: 'content/docs' });
 
 export default defineConfig();

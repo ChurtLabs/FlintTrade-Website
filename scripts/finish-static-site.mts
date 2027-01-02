@@ -10,11 +10,9 @@
  */
 
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-
-import { INSTALL_SCRIPT_NAMES, installScriptUrl, siteSourceSha, type InstallScriptKind } from '../src/lib/install-script-routes';
 
 /** https://developers.cloudflare.com/workers/platform/limits/#static-assets (free plan) */
 const MAX_FILES = 20_000;
@@ -23,8 +21,6 @@ const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_REDIRECTS = 2_000;
 const MAX_REDIRECT_LINE = 1_000;
 const MAX_HEADER_LINE = 2_000;
-
-export const DEMO_START = '/demo-app/welcome';
 
 /**
  * Sent with every page. Next needs its inline scripts, so this header has to
@@ -48,24 +44,6 @@ export const SITE_CSP = [
   'report-uri /api/csp-report',
 ].join('; ');
 
-/**
- * The terminal demo has no inline scripts, but sets styles at runtime
- * (FlexLayout, Plotly). It opens as its own page and is never framed.
- */
-export const DEMO_CSP = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self' data:",
-  "connect-src 'self'",
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "object-src 'none'",
-].join('; ');
-
-/** Rules apply in the order of their paths, so the demo's replace the site's. */
 export const HEADERS_FILE = `/*
   Content-Security-Policy: ${SITE_CSP}
   X-Content-Type-Options: nosniff
@@ -73,14 +51,6 @@ export const HEADERS_FILE = `/*
   Strict-Transport-Security: max-age=63072000
 
 /_next/static/*
-  ! Cache-Control
-  Cache-Control: public, max-age=31536000, immutable
-
-/demo-app/*
-  ! Content-Security-Policy
-  Content-Security-Policy: ${DEMO_CSP}
-
-/demo-app/assets/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 `;
@@ -110,40 +80,38 @@ export function addPagePolicy(html: string): string {
   return html.slice(0, at) + meta + html.slice(at);
 }
 
-const INSTALL_SCRIPT_PATHS: Record<InstallScriptKind, string> = {
-  sh: '/install.sh',
-  ps1: '/install.ps1',
-  'web-sh': '/web-install.sh',
-  'web-ps1': '/web-install.ps1',
-  'uninstall-sh': '/uninstall.sh',
-  'uninstall-ps1': '/uninstall.ps1',
-};
-
 export type Redirect = readonly [from: string, to: string, status: 302 | 307 | 308];
 
-/**
- * @param sourceSha FlintTrade commit the install scripts are served from.
- * @param repositoryLinks Repository path to GitHub address, for links such as
- *   /docs/scripts/install that name a file instead of a page.
- */
-export function siteRedirects(sourceSha: string, repositoryLinks: Record<string, string>): Redirect[] {
-  const scripts = (Object.keys(INSTALL_SCRIPT_NAMES) as InstallScriptKind[]).map((kind): Redirect => {
-    const url = installScriptUrl(kind, sourceSha);
-    if (url === null) throw new Error(`not a full commit SHA: ${sourceSha}`);
-    return [INSTALL_SCRIPT_PATHS[kind], url, 302];
-  });
-  const repository = Object.entries(repositoryLinks).map(
-    ([repoPath, url]): Redirect => [encodeURI(`/docs/${repoPath.replace(/\/+$/, '')}`), url, 307],
-  );
-  return [
-    ...scripts,
-    ['/demo', DEMO_START, 308],
-    ['/explore', DEMO_START, 308],
-    ['/faq', '/docs/faq', 308],
-    ['/docs/getting-started', '/docs/setup/quickstart', 308],
-    ['/product-modes', '/docs/product-modes', 308],
-    ...repository,
-  ];
+/** Addresses the site had before. One is left out while a page still answers there. */
+export const OLD_ADDRESSES: readonly Redirect[] = [
+  ['/demo', '/docs/guide', 308],
+  ['/explore', '/docs/guide', 308],
+  ['/demo-app', '/docs/guide', 308],
+  ['/demo-app/*', '/docs/guide', 308],
+  ['/faq', '/docs/guide/problems', 308],
+  ['/product-modes', '/docs/guide', 308],
+  ['/api-reference', '/docs/api', 308],
+  ['/docs/mcp', '/mcp', 308],
+  ['/docs/faq', '/docs/guide/problems', 308],
+  ['/docs/user-guide', '/docs/guide', 308],
+  ['/docs/product-modes', '/docs/guide', 308],
+  ['/docs/getting-started', '/docs/guide/first-day', 308],
+  ['/docs/glossary', '/docs/learn/words', 308],
+  ['/docs/desktop', '/download', 308],
+  ['/docs/install-desk', '/download', 308],
+  ['/docs/rust', '/docs/architecture', 308],
+  ['/docs/tech-stack', '/docs/architecture', 308],
+  ['/docs/inventory', '/docs/roadmap', 308],
+  ['/docs/compatibility', '/docs/guide/brokers', 308],
+  ['/docs/setup/static-ip-setup', '/docs/guide/static-ip', 308],
+  ['/docs/setup/*', '/docs/guide/first-day', 308],
+  ['/docs/releases/*', '/docs/changelog', 308],
+  ['/docs/packages/*', '/docs/architecture', 308],
+];
+
+/** @param exists whether the build wrote a page or folder at an address. */
+export function neededRedirects(exists: (address: string) => boolean): Redirect[] {
+  return OLD_ADDRESSES.filter(([from]) => !exists(from.replace(/\/\*$/, '')));
 }
 
 export function redirectsFile(redirects: readonly Redirect[]): string {
@@ -176,34 +144,27 @@ function main(): void {
   const siteRoot = path.resolve(import.meta.dirname, '..');
   const outDir = path.join(siteRoot, 'out');
 
-  const pages = listFiles(outDir).filter((file) => file.endsWith('.html') && !file.startsWith('demo-app/'));
+  const pages = listFiles(outDir).filter((file) => file.endsWith('.html'));
   for (const page of pages) {
     const file = path.join(outDir, page);
     writeFileSync(file, addPagePolicy(readFileSync(file, 'utf8')));
   }
 
-  const sourceSha = siteSourceSha();
-  if (sourceSha === null) throw new Error('no FlintTrade commit to serve the install scripts from');
-  const links = JSON.parse(readFileSync(path.join(siteRoot, 'src/generated/repo-source-links.json'), 'utf8'));
-  const redirects = redirectsFile(siteRedirects(sourceSha, links));
+  const exists = (address: string) => existsSync(path.join(outDir, `${address}.html`)) || existsSync(path.join(outDir, address));
+  const needed = neededRedirects(exists);
+  const redirects = redirectsFile(needed);
   for (const line of HEADERS_FILE.split('\n')) {
     if (line.length > MAX_HEADER_LINE) throw new Error(`header line too long: ${line.slice(0, 80)}`);
   }
   writeFileSync(path.join(outDir, '_redirects'), redirects);
   writeFileSync(path.join(outDir, '_headers'), HEADERS_FILE);
 
-  // /download would tell every visitor until the next build that the lookup
-  // failed. On CI the site already online is better than that.
-  const { releases } = JSON.parse(readFileSync(path.join(outDir, 'desktop-releases.json'), 'utf8'));
-  if (releases === null && process.env.CI) throw new Error('GitHub did not answer the release lookup; run the build again');
-
   const files = listFiles(outDir).map((file) => ({ file, bytes: statSync(path.join(outDir, file)).size }));
   assertFitsFreePlan(files);
 
   const total = files.reduce((sum, { bytes }) => sum + bytes, 0);
-  const redirectCount = redirects.trimEnd().split('\n').length;
   console.log(
-    `[finish-static-site] ${pages.length} pages, ${redirectCount} redirects, ` +
+    `[finish-static-site] ${pages.length} pages, ${needed.length} redirects, ` +
       `${files.length} files, ${(total / 1024 / 1024).toFixed(1)} MiB`,
   );
 }

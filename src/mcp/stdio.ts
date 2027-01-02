@@ -1,29 +1,17 @@
+/** The same docs MCP as /api/mcp, over standard input and output: `pnpm run mcp:stdio`. */
+import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 
-import { createFlintDocsMcpServer } from '../lib/mcp/registry';
-import { APP_VERSION } from '../lib/version';
+import { registerDocsMcp, serverInfo } from '../lib/mcp/registry';
 
-/**
- * Local stdio docs MCP entrypoint.
- * Fresh server factory per session; same public catalogue as HTTP.
- * Dual-era: legacy openings are served (`legacy: 'serve'`); factory errors surface via onerror.
- * Cache: SDK-v2 fixed defaults (ttlMs=0, cacheScope=private) — no cacheHints config.
- */
-const handle = serveStdio(
-  () =>
-    createFlintDocsMcpServer({
-      name: 'flinttrade-docs-local',
-      version: APP_VERSION,
-    }),
+void serveStdio(
+  () => {
+    const server = new McpServer(serverInfo);
+    registerDocsMcp(server);
+    return server;
+  },
   {
-    // Keep 2025 clients usable on the same entrypoint as 2026 modern clients.
     legacy: 'serve',
-    onerror: (error) => {
-      // Reporting only — must not swallow. Surface on stderr for spawn diagnostics.
-      const message = error instanceof Error ? error.stack ?? error.message : String(error);
-      process.stderr.write(`[flinttrade-docs-local] ${message}\n`);
-    },
+    onerror: (error) => process.stderr.write(`[flinttrade-docs] ${error instanceof Error ? error.stack : String(error)}\n`),
   },
 );
-
-void handle;

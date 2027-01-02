@@ -1,394 +1,79 @@
-import { McpServer, ResourceTemplate } from '@modelcontextprotocol/server';
-import { createMcpHandler } from 'mcp-handler';
+import { ResourceTemplate, type McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
 import { APP_VERSION } from '../version';
-import {
-  DOCS_MCP_PROMPT_NAMES,
-  DOCS_MCP_TOOL_NAMES,
-  assertDocsMcpSafety,
-  explainRepoPath,
-  getDoc,
-  listPackages,
-  makeContributionPlan,
-  recommendTests,
-  searchDocs,
-} from './capabilities';
-import { docsIndex } from './data';
+import { docsIndex, explainPath, getDoc, searchDocs } from './docs';
 
-function textResult(text: string) {
-  return {
-    content: [{ type: 'text' as const, text }],
-  };
-}
+export const serverInfo = { name: 'flinttrade-docs', version: APP_VERSION };
 
-function jsonText(value: unknown): string {
-  return JSON.stringify(value, null, 2);
-}
+const text = (value: unknown) => ({
+  content: [{ type: 'text' as const, text: typeof value === 'string' ? value : JSON.stringify(value, null, 2) }],
+});
 
-function decodeUriComponentSafely(value: string): string | undefined {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return undefined;
-  }
-}
+const page = (slug: string) => {
+  const doc = getDoc(slug);
+  return doc ? `# ${doc.title}\n\nSource: ${doc.sourcePath}\n\n${doc.content}` : `There is no page called ${slug}.`;
+};
 
-/**
- * Register the exact public FlintTrade docs MCP catalogue on an SDK-v2 server.
- * Order is load-bearing for listTools / listPrompts / static resource prefixes.
- */
-export function registerFlintDocsMcp(server: McpServer): void {
-  assertDocsMcpSafety();
-
-  // Tools (exact order)
+/** Read-only, and about the documentation alone: nothing here reaches a broker, an account or an order. */
+export function registerDocsMcp(server: McpServer): void {
   server.registerTool(
     'search_docs',
     {
-      title: 'Search FlintTrade docs',
-      description: 'Search FlintTrade documentation and package README content for contribution and development context.',
-      inputSchema: z.object({
-        query: z.string().min(1),
-        area: z.string().optional(),
-      }),
+      title: 'Search the FlintTrade docs',
+      description: "Find pages in FlintTrade's guide, lessons and developer docs.",
+      inputSchema: z.object({ query: z.string().min(1) }),
     },
-    async ({ query, area }) => textResult(jsonText(searchDocs(query, area))),
+    async ({ query }) => text(searchDocs(query)),
   );
-
   server.registerTool(
     'get_doc',
     {
-      title: 'Read a FlintTrade doc',
-      description: 'Return one generated documentation entry by slug.',
-      inputSchema: z.object({
-        slug: z.string().min(1),
-      }),
+      title: 'Read a page',
+      description: 'Read one page by the slug that search_docs returns.',
+      inputSchema: z.object({ slug: z.string().min(1) }),
     },
-    async ({ slug }) => {
-      const doc = getDoc(slug);
-      if (!doc) return textResult(`No FlintTrade document found for slug "${slug}".`);
-
-      return textResult(`# ${doc.title}\n\nSource: ${doc.sourcePath}\n\n${doc.content}`);
-    },
+    async ({ slug }) => text(page(slug)),
   );
-
   server.registerTool(
-    'list_packages',
-    {
-      title: 'List FlintTrade packages',
-      description: 'List package names, descriptions, docs URLs, and README source paths.',
-    },
-    async () => textResult(jsonText(listPackages())),
+    'list_crates',
+    { title: 'List the Rust crates', description: "Every crate in FlintTrade's repository, its folder and what it does." },
+    async () => text(docsIndex.crates),
   );
-
   server.registerTool(
-    'explain_repo_path',
+    'explain_path',
     {
-      title: 'Explain a FlintTrade repo path',
-      description: 'Explain which subsystem owns a repository path and where to start reading.',
-      inputSchema: z.object({
-        path: z.string().min(1),
-      }),
+      title: 'Explain a path',
+      description: 'Say which part of FlintTrade a repository path belongs to and how to test a change there.',
+      inputSchema: z.object({ path: z.string().min(1) }),
     },
-    async ({ path }) => textResult(explainRepoPath(path)),
-  );
-
-  server.registerTool(
-    'recommend_tests',
-    {
-      title: 'Recommend tests for changed paths',
-      description: 'Suggest focused validation commands based on changed FlintTrade paths.',
-      inputSchema: z.object({
-        changed_paths: z.array(z.string()).min(1),
-      }),
-    },
-    async ({ changed_paths }) => textResult(jsonText(recommendTests(changed_paths))),
-  );
-
-  server.registerTool(
-    'make_contribution_plan',
-    {
-      title: 'Make a contribution plan',
-      description: 'Draft a concise contribution plan from FlintTrade docs for a stated development goal.',
-      inputSchema: z.object({
-        goal: z.string().min(1),
-      }),
-    },
-    async ({ goal }) => textResult(makeContributionPlan(goal)),
-  );
-
-  // Static resources (exact first four; templates append generated docs/packages)
-  server.registerResource(
-    'docs-index',
-    'flinttrade://docs/index',
-    {
-      title: 'FlintTrade docs index',
-      description: 'Generated index of FlintTrade docs, packages, and common commands.',
-      mimeType: 'application/json',
-    },
-    async (uri) => ({
-      contents: [{ uri: uri.href, mimeType: 'application/json', text: jsonText(docsIndex) }],
-    }),
+    async ({ path }) => text(explainPath(path)),
   );
 
   server.registerResource(
-    'packages',
-    'flinttrade://packages',
-    {
-      title: 'FlintTrade packages',
-      description: 'Generated package index sourced from package README files.',
-      mimeType: 'application/json',
-    },
-    async (uri) => ({
-      contents: [{ uri: uri.href, mimeType: 'application/json', text: jsonText(listPackages()) }],
-    }),
-  );
-
-  server.registerResource(
-    'contributing',
-    'flinttrade://contributing',
-    {
-      title: 'FlintTrade contributing guide',
-      description: 'Contributor-oriented documentation entry.',
-      mimeType: 'text/markdown',
-    },
-    async (uri) => {
-      const doc = getDoc('developer-guide');
-      return {
-        contents: [{ uri: uri.href, mimeType: 'text/markdown', text: doc?.content ?? 'Developer guide unavailable.' }],
-      };
-    },
-  );
-
-  server.registerResource(
-    'commands',
-    'flinttrade://commands',
-    {
-      title: 'FlintTrade commands',
-      description: 'Common development commands surfaced by the docs MCP.',
-      mimeType: 'application/json',
-    },
-    async (uri) => ({
-      contents: [{ uri: uri.href, mimeType: 'application/json', text: jsonText(docsIndex.commands) }],
-    }),
-  );
-
-  // Resource templates (exact)
-  server.registerResource(
-    'doc',
+    'page',
     new ResourceTemplate('flinttrade://docs/{slug}', {
       list: async () => ({
-        resources: docsIndex.docs.map((doc) => ({
-          uri: `flinttrade://docs/${encodeURIComponent(doc.slug)}`,
-          name: doc.slug,
-          title: doc.title,
-          description: doc.description,
+        resources: docsIndex.docs.map(({ slug, title, description }) => ({
+          uri: `flinttrade://docs/${encodeURIComponent(slug)}`,
+          name: slug,
+          title,
+          description,
           mimeType: 'text/markdown',
         })),
       }),
     }),
-    {
-      title: 'FlintTrade doc by slug',
-      description: 'Read a generated doc by slug. Use encoded slashes for nested slugs.',
-      mimeType: 'text/markdown',
-    },
-    async (uri, variables) => {
-      const slug = decodeUriComponentSafely(String(variables.slug));
-      const doc = slug === undefined ? undefined : getDoc(slug);
-      return {
-        contents: [{
-          uri: uri.href,
-          mimeType: 'text/markdown',
-          text: doc ? `# ${doc.title}\n\nSource: ${doc.sourcePath}\n\n${doc.content}` : `No document found for ${slug ?? String(variables.slug)}.`,
-        }],
-      };
-    },
-  );
-
-  server.registerResource(
-    'package',
-    new ResourceTemplate('flinttrade://packages/{name}', {
-      list: async () => ({
-        resources: listPackages().map((pkg) => ({
-          uri: `flinttrade://packages/${encodeURIComponent(pkg.name)}`,
-          name: pkg.name,
-          title: pkg.title,
-          description: pkg.description,
-          mimeType: 'text/markdown',
-        })),
-      }),
-    }),
-    {
-      title: 'FlintTrade package by name',
-      description: 'Read a package README by package name.',
-      mimeType: 'text/markdown',
-    },
-    async (uri, variables) => {
-      const packageName = decodeUriComponentSafely(String(variables.name));
-      const pkg = listPackages().find((entry) => entry.name === packageName);
-      return {
-        contents: [{
-          uri: uri.href,
-          mimeType: 'text/markdown',
-          text: pkg ? `# ${pkg.title}\n\nSource: ${pkg.sourcePath}\n\n${pkg.content}` : `No package found for ${packageName ?? String(variables.name)}.`,
-        }],
-      };
-    },
-  );
-
-  // Prompts (exact order)
-  server.registerPrompt(
-    'plan_contribution',
-    {
-      title: 'Plan a FlintTrade contribution',
-      description: 'Create a repo-grounded contribution plan from a goal.',
-      argsSchema: z.object({ goal: z.string().min(1) }),
-    },
-    ({ goal }) => ({
-      messages: [{
-        role: 'user',
-        content: { type: 'text', text: makeContributionPlan(goal) },
-      }],
+    { title: 'A FlintTrade page', description: 'One page of the docs. Write / in a slug as %2F.', mimeType: 'text/markdown' },
+    async (uri) => ({
+      contents: [{ uri: uri.href, mimeType: 'text/markdown', text: page(decoded(uri.pathname.slice(1))) }],
     }),
   );
-
-  server.registerPrompt(
-    'add_desk_screen',
-    {
-      title: 'Add a native desk screen',
-      description: 'Guide an agent through adding a screen to the native Rust desk.',
-      argsSchema: z.object({ screen_name: z.string().min(1) }),
-    },
-    ({ screen_name }) => ({
-      messages: [{
-        role: 'user',
-        content: {
-          type: 'text',
-          text: [
-            `Plan a FlintTrade desk screen named ${screen_name}.`,
-            'New screens go into apps/desk. Use apps/desk/README.md, and keep the numbers and wording in crates/view.',
-            'The React terminal in packages/apps/terminal takes fixes only.',
-            'Start validation with cargo test --locked inside apps/desk.',
-          ].join('\n'),
-        },
-      }],
-    }),
-  );
-
-  server.registerPrompt(
-    'add_rust_feature',
-    {
-      title: 'Add a Rust feature',
-      description: 'Guide an agent through adding a scoped feature to one Rust crate.',
-      argsSchema: z.object({ crate_name: z.string().min(1), goal: z.string().min(1) }),
-    },
-    ({ crate_name, goal }) => ({
-      messages: [{
-        role: 'user',
-        content: {
-          type: 'text',
-          text: [
-            `Plan a feature in crates/${crate_name}: ${goal}`,
-            'Use docs/RUST.md for what each crate owns and its rules. The Python packages take fixes only.',
-            `Start validation with cargo test -p flinttrade-${crate_name}, then cargo xtask check.`,
-          ].join('\n'),
-        },
-      }],
-    }),
-  );
-
-  server.registerPrompt(
-    'update_docs_for_change',
-    {
-      title: 'Update docs for a change',
-      description: 'Guide an agent through keeping docs in sync with a repo change.',
-      argsSchema: z.object({ changed_paths: z.array(z.string()).min(1) }),
-    },
-    ({ changed_paths }) => ({
-      messages: [{
-        role: 'user',
-        content: {
-          type: 'text',
-          text: [
-            'Plan documentation updates for these FlintTrade paths:',
-            ...changed_paths.map((changedPath) => `- ${changedPath}`),
-            '',
-            'Check docs/README.md, docs/DEVELOPER_GUIDE.md, docs/API.md, and the affected package README before editing.',
-          ].join('\n'),
-        },
-      }],
-    }),
-  );
-
-  void DOCS_MCP_TOOL_NAMES;
-  void DOCS_MCP_PROMPT_NAMES;
 }
 
-export type FlintDocsMcpServerOptions = {
-  /** Server name reported during initialize / discover. */
-  name?: string;
-  /** Server version; defaults to APP_VERSION from ../version. */
-  version?: string;
-};
-
-/**
- * Fresh SDK-v2 McpServer with the public docs catalogue registered.
- * Used by stdio, HTTP factory, and tests. Dual-era: same factory serves
- * modern (`server/discover`) and legacy (`initialize`) openings.
- *
- * Cache posture: rely on SDK-v2 fixed defaults (ttlMs=0, cacheScope=private)
- * — no cacheHints configuration in this compatibility slice.
- */
-export function createFlintDocsMcpServer(options: FlintDocsMcpServerOptions = {}): McpServer {
-  const server = new McpServer({
-    name: options.name ?? 'flinttrade-docs',
-    version: options.version ?? APP_VERSION,
-  });
-  registerFlintDocsMcp(server);
-  return server;
-}
-
-/**
- * Web-standard callable request handler for the docs MCP.
- *
- * mcp-handler@2.1 returns `(request: Request) => Promise<Response>`.
- * This wrapper also accepts the WHATWG `fetch(input, init)` shape so
- * StreamableHTTPClientTransport can pass it as `fetch` without 500s.
- * It is intentionally a function (callable), not an object with `.fetch`.
- *
- * Errors from the underlying handler are not swallowed — they reject the
- * returned promise so connect/call failures propagate to the client.
- */
-export type FlintDocsMcpHttpHandler = {
-  (input: Request): Promise<Response>;
-  (input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
-};
-
-export function createFlintDocsMcpHttpHandler(
-  options: FlintDocsMcpServerOptions = {},
-): FlintDocsMcpHttpHandler {
-  const serverInfo = {
-    name: options.name ?? 'flinttrade-docs',
-    version: options.version ?? APP_VERSION,
-  };
-
-  const mcpHandler = createMcpHandler(
-    (server) => {
-      registerFlintDocsMcp(server);
-    },
-    { serverInfo },
-  );
-
-  const handler = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const request = input instanceof Request ? input : new Request(input, init);
-    try {
-      return await mcpHandler(request);
-    } catch (error) {
-      // Propagate connection/handler failures; never convert to empty success.
-      if (error instanceof Error) throw error;
-      throw new Error(`Docs MCP HTTP handler failed: ${String(error)}`);
-    }
-  };
-
-  return handler as FlintDocsMcpHttpHandler;
+function decoded(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
 }

@@ -6,11 +6,6 @@
   "outputDirectory": "vercel-forward",
   "redirects": [
     {
-      "source": "/(.+\\.ps1)",
-      "destination": "https://flinttrade.churtlabs.workers.dev/$1",
-      "statusCode": 302
-    },
-    {
       "source": "/(.*)",
       "destination": "https://flinttrade.churtlabs.workers.dev/$1",
       "permanent": true
