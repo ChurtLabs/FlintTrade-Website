@@ -46,13 +46,14 @@ it('keeps every page out of frames and plugins', () => {
 describe('redirects', () => {
   it('never hide a page that is still there', () => {
     const from = (exists: (address: string) => boolean) => neededRedirects(exists).map(([address]) => address);
-    expect(from(() => false)).toContain('/docs/setup/*');
-    expect(from((address) => address === '/docs/setup')).not.toContain('/docs/setup/*');
+    expect(from(() => false)).toContain('/docs/releases/*');
+    expect(from((address) => address === '/docs/releases')).not.toContain('/docs/releases/*');
   });
 
   it('refuses lines Cloudflare would skip', () => {
     expect(() => redirectsFile([['/a b', '/c', 308]])).toThrow('space');
     expect(() => redirectsFile([['/a', '/b', 308], ['/a', '/c', 308]])).toThrow('two redirects');
+    expect(() => redirectsFile([['/a/b', '/c', 308], ['/a/*', '/d', 308]])).toThrow('hides the redirect for /a/b');
   });
 });
 

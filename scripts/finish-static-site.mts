@@ -82,7 +82,10 @@ export function addPagePolicy(html: string): string {
 
 export type Redirect = readonly [from: string, to: string, status: 302 | 307 | 308];
 
-/** Addresses the site had before. One is left out while a page still answers there. */
+/**
+ * Addresses the site had before. One is left out while a page still answers there.
+ * Cloudflare lets a `/*` rule win over an exact address beneath it, so name each address instead.
+ */
 export const OLD_ADDRESSES: readonly Redirect[] = [
   ['/demo', '/docs/guide', 308],
   ['/explore', '/docs/guide', 308],
@@ -96,6 +99,7 @@ export const OLD_ADDRESSES: readonly Redirect[] = [
   ['/docs/user-guide', '/docs/guide', 308],
   ['/docs/product-modes', '/docs/guide', 308],
   ['/docs/getting-started', '/docs/guide/first-day', 308],
+  ['/docs/guide/new-desk', '/docs/guide/tour', 308],
   ['/docs/glossary', '/docs/learn/words', 308],
   ['/docs/desktop', '/download', 308],
   ['/docs/install-desk', '/download', 308],
@@ -104,7 +108,17 @@ export const OLD_ADDRESSES: readonly Redirect[] = [
   ['/docs/inventory', '/docs/roadmap', 308],
   ['/docs/compatibility', '/docs/guide/brokers', 308],
   ['/docs/setup/static-ip-setup', '/docs/guide/static-ip', 308],
-  ['/docs/setup/*', '/docs/guide/first-day', 308],
+  ['/docs/setup/quickstart', '/docs/guide/first-day', 308],
+  ['/docs/setup/backup', '/docs/guide/backup', 308],
+  ['/docs/setup/problem-reports', '/docs/guide/problem-reports', 308],
+  ['/docs/setup/install-options', '/download', 308],
+  ['/docs/setup/linux', '/download', 308],
+  ['/docs/setup/macos', '/download', 308],
+  ['/docs/setup/windows', '/download', 308],
+  ['/docs/setup/upgrade', '/docs/install', 308],
+  ['/docs/setup/email', '/docs/guide', 308],
+  ['/docs/setup/multi-user', '/docs/guide', 308],
+  ['/docs/setup/raspberry-pi', '/download', 308],
   ['/docs/releases/*', '/docs/changelog', 308],
   ['/docs/packages/*', '/docs/architecture', 308],
 ];
@@ -125,6 +139,10 @@ export function redirectsFile(redirects: readonly Redirect[]): string {
     seen.add(from);
     return line;
   });
+  for (const [wide] of redirects.filter(([from]) => from.endsWith('/*'))) {
+    const hidden = [...seen].find((from) => from !== wide && from.startsWith(wide.slice(0, -1)));
+    if (hidden) throw new Error(`${wide} hides the redirect for ${hidden}`);
+  }
   return `${lines.join('\n')}\n`;
 }
 
